@@ -1,7 +1,7 @@
 """
-facebook_uploader.py — Browser-based Facebook Page video upload via Camoufox.
+facebook_uploader.py — Browser-based Facebook Page video upload via Chrome.
 
-Uses Camoufox (anti-detect browser) with persistent login session
+Uses a real Chrome browser with persistent login session
 to upload videos to a Facebook Page without needing Graph API keys.
 
 Authentication flow:
@@ -45,18 +45,18 @@ from pipeline.config import PROJECT_ROOT
 logger = logging.getLogger(__name__)
 
 # Browser availability
-HAS_CAMOUFOX = False
+HAS_CHROME = False
 try:
-    from camoufox.sync_api import Camoufox
-    HAS_CAMOUFOX = True
+    from pipeline.chrome_browser import ChromeBrowser, find_chrome
+    HAS_CHROME = find_chrome() is not None
 except ImportError:
     pass
 
 # Paths
 CREDENTIALS_DIR = PROJECT_ROOT / "credentials" / "facebook"
 CREDENTIALS_DIR.mkdir(parents=True, exist_ok=True)
-CAMOUFOX_DATA_DIR = PROJECT_ROOT / "credentials" / "camoufox_data"
-CAMOUFOX_DATA_DIR.mkdir(parents=True, exist_ok=True)
+CHROME_PROFILE_DIR = PROJECT_ROOT / "credentials" / "chrome_profiles"
+CHROME_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -73,11 +73,11 @@ class FBUploadOptions:
 # ─────────────────────────────────────────────────────────────────────
 
 class FacebookAuthenticator:
-    """Open Camoufox browser for Facebook login."""
+    """Open Chrome browser for Facebook login."""
 
     def __init__(self, page_name: str = "default"):
         self.page_name = page_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "facebook" / page_name
+        self.data_dir = CHROME_PROFILE_DIR / "facebook" / page_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.marker = CREDENTIALS_DIR / f"{page_name}.json"
 
@@ -86,8 +86,8 @@ class FacebookAuthenticator:
 
     def authenticate(self) -> bool:
         """Open browser for Facebook login (runs in separate thread)."""
-        if not HAS_CAMOUFOX:
-            logger.error("Camoufox not installed.  pip install camoufox[geoip] && camoufox fetch")
+        if not HAS_CHROME:
+            logger.error("Chrome not installed. Install google-chrome-stable")
             return False
 
         import threading, asyncio
@@ -108,21 +108,18 @@ class FacebookAuthenticator:
 
     def _do_authenticate(self) -> bool:
         """Internal: open browser for login."""
-        print("\n🦊 Opening browser for Facebook login ...")
+        print("\n🌐 Opening Chrome for Facebook login ...")
         print("   1) Log in to your Facebook account")
         print("   2) Make sure you can access your Facebook Page")
         print("   3) Close the browser when done\n")
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9232,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.new_page()
             page.goto("https://www.facebook.com", wait_until="domcontentloaded", timeout=60_000)
 
@@ -131,10 +128,7 @@ class FacebookAuthenticator:
             except Exception:
                 pass
 
-            try:
-                ctx.close()
-            except Exception:
-                pass
+            cb.stop()
 
             self.marker.write_text(json.dumps({
                 "page": self.page_name,
@@ -158,12 +152,12 @@ class FacebookUploader:
 
     def __init__(self, page_name: str = "default"):
         self.page_name = page_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "facebook" / page_name
+        self.data_dir = CHROME_PROFILE_DIR / "facebook" / page_name
 
     def upload(self, options: FBUploadOptions) -> Dict:
         """Upload video as a Facebook Reel. Returns {success, reel_id, url, error}."""
-        if not HAS_CAMOUFOX:
-            return {"success": False, "error": "Camoufox not installed"}
+        if not HAS_CHROME:
+            return {"success": False, "error": "Chrome not installed"}
         if not options.video_path or not os.path.isfile(options.video_path):
             return {"success": False, "error": f"Video not found: {options.video_path}"}
 
@@ -182,18 +176,15 @@ class FacebookUploader:
 
     def _do_upload(self, options: FBUploadOptions) -> Dict:
         log = lambda msg: print(msg, flush=True)
-        ctx = None
+        cb = None
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9232,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.set_viewport_size({"width": 1280, "height": 900})
 
@@ -205,7 +196,7 @@ class FacebookUploader:
             # Check if logged in
             if "login" in page.url.lower() and "facebook.com/login" in page.url.lower():
                 log("❌ Not logged in — run: python -m pipeline.facebook_uploader auth")
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Not logged in"}
 
             # ── Step 2: Click "Photo/video" button ──
@@ -251,7 +242,7 @@ class FacebookUploader:
                 time.sleep(1)
 
             if not pv_clicked:
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Could not find 'Photo/video' button on Facebook feed"}
 
             time.sleep(5)
@@ -287,7 +278,7 @@ class FacebookUploader:
                 time.sleep(1)
 
             if not file_input:
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Video file input not found"}
 
             log(f"📁 Uploading: {options.video_path}")
@@ -508,7 +499,7 @@ class FacebookUploader:
             log("🚀 Clicking Post ...")
             if not _click_button(["Post", "Share", "Share now", "Publish"], "Post", timeout=30):
                 log("   ❌ Could not click Post button")
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Post button not found or not clickable"}
 
             # ── Step 9: Wait for post confirmation ──
@@ -625,7 +616,7 @@ class FacebookUploader:
             time.sleep(2)
 
             try:
-                ctx.close()
+                cb.stop()
             except Exception:
                 pass
 
@@ -644,8 +635,8 @@ class FacebookUploader:
         except Exception as e:
             logger.exception("Facebook upload error")
             try:
-                if ctx:
-                    ctx.close()
+                if cb:
+                    cb.stop()
             except Exception:
                 pass
             return {"success": False, "error": str(e)}

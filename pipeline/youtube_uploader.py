@@ -1,8 +1,7 @@
 """
-youtube_uploader.py — Browser-based YouTube upload via Camoufox / Playwright.
+youtube_uploader.py — Browser-based YouTube upload via Chrome + Playwright.
 
-Adapted from the CPA-Video project's youtube_uploader.py.
-Uses Camoufox (anti-detect browser) with persistent login session
+Uses a real Chrome browser with persistent login session
 to upload videos to YouTube Studio without needing OAuth API keys.
 
 Authentication flow:
@@ -28,12 +27,12 @@ from pipeline.config import PROJECT_ROOT
 logger = logging.getLogger(__name__)
 
 # Browser availability
-HAS_CAMOUFOX = False
+HAS_CHROME = False
 HAS_PLAYWRIGHT = False
 
 try:
-    from camoufox.sync_api import Camoufox
-    HAS_CAMOUFOX = True
+    from pipeline.chrome_browser import ChromeBrowser, find_chrome
+    HAS_CHROME = find_chrome() is not None
 except ImportError:
     pass
 
@@ -46,8 +45,8 @@ except ImportError:
 # Paths
 CREDENTIALS_DIR = PROJECT_ROOT / "credentials" / "youtube"
 CREDENTIALS_DIR.mkdir(parents=True, exist_ok=True)
-CAMOUFOX_DATA_DIR = PROJECT_ROOT / "credentials" / "camoufox_data"
-CAMOUFOX_DATA_DIR.mkdir(parents=True, exist_ok=True)
+CHROME_PROFILE_DIR = PROJECT_ROOT / "credentials" / "chrome_profiles"
+CHROME_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -71,11 +70,11 @@ class YTUploadOptions:
 # ─────────────────────────────────────────────────────────────────────
 
 class YouTubeAuthenticator:
-    """Open Camoufox with persistent profile for YouTube login."""
+    """Open Chrome with persistent profile for YouTube login."""
 
     def __init__(self, profile_name: str = "default"):
         self.profile_name = profile_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "youtube" / profile_name
+        self.data_dir = CHROME_PROFILE_DIR / "youtube" / profile_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.marker = CREDENTIALS_DIR / f"{profile_name}.json"
 
@@ -84,8 +83,8 @@ class YouTubeAuthenticator:
 
     def authenticate(self) -> bool:
         """Open browser for user to log in (runs in separate thread to avoid asyncio conflicts)."""
-        if not HAS_CAMOUFOX:
-            logger.error("Camoufox not installed.  pip install camoufox[geoip] && camoufox fetch")
+        if not HAS_CHROME:
+            logger.error("Chrome not installed. Install google-chrome-stable")
             return False
 
         import threading, asyncio
@@ -107,21 +106,18 @@ class YouTubeAuthenticator:
 
     def _do_authenticate(self) -> bool:
         """Internal: open browser for login (must run in clean thread)."""
-        print("\n🦊 Opening browser for YouTube login ...")
+        print("\n🌐 Opening Chrome for YouTube login ...")
         print("   1) Log in to your YouTube / Google account")
         print("   2) Navigate to https://studio.youtube.com")
         print("   3) Close the browser when done\n")
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9230,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.new_page()
             page.goto("https://studio.youtube.com", wait_until="domcontentloaded", timeout=60_000)
 
@@ -131,10 +127,7 @@ class YouTubeAuthenticator:
             except Exception:
                 pass
 
-            try:
-                ctx.close()
-            except Exception:
-                pass
+            cb.stop()
 
             # Save a marker so we know auth was done
             self.marker.write_text(json.dumps({
@@ -159,15 +152,15 @@ class YouTubeUploader:
 
     def __init__(self, profile_name: str = "default"):
         self.profile_name = profile_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "youtube" / profile_name
+        self.data_dir = CHROME_PROFILE_DIR / "youtube" / profile_name
 
     def upload(self, options: YTUploadOptions) -> Dict:
         """
         Upload video through the YouTube Studio web UI.
         Returns dict with keys: success, video_id, url, error.
         """
-        if not HAS_CAMOUFOX:
-            return {"success": False, "error": "Camoufox not installed"}
+        if not HAS_CHROME:
+            return {"success": False, "error": "Chrome not installed"}
         if not options.video_path or not os.path.isfile(options.video_path):
             return {"success": False, "error": f"Video not found: {options.video_path}"}
 
@@ -243,18 +236,15 @@ class YouTubeUploader:
 
     def _do_upload(self, options: YTUploadOptions) -> Dict:
         log = lambda msg: print(msg, flush=True)
-        ctx = None
+        cb = None
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9230,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.set_viewport_size({"width": 1280, "height": 900})
 
@@ -295,7 +285,7 @@ class YouTubeUploader:
 
             if "accounts.google.com" in page.url:
                 log("❌ Not logged in — run:  python -m pipeline.youtube_uploader auth")
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Not logged in"}
 
             # ── Collect existing video IDs to detect the NEW one later ──
@@ -342,7 +332,7 @@ class YouTubeUploader:
                 time.sleep(1)
 
             if not file_input:
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "File input not found after 30s"}
 
             # ── Step 3: Set file ──
@@ -742,7 +732,7 @@ class YouTubeUploader:
                 time.sleep(3)
 
             try:
-                ctx.close()
+                cb.stop()
             except Exception:
                 pass
 
@@ -757,7 +747,7 @@ class YouTubeUploader:
         except Exception as e:
             logger.exception("YouTube upload error")
             try:
-                ctx.close()
+                cb.stop()
             except Exception:
                 pass
             return {"success": False, "error": str(e)}

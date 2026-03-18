@@ -1,26 +1,31 @@
 # ─── Cinematic Video Generation Pipeline ────────────
 # Core
-python-dotenv>=1.0.0
+python-dotenv
 
-# Browser automation (anti-detect)
-camoufox[geoip]>=0.5.0
-playwright>=1.40.0
+# Browser automation (Chrome + Playwright)
+playwright
 
+Generating
 # Video processing
-ffmpeg-python>=0.2.1
-opencv-python>=4.8.0
+ffmpeg-python
+opencv-python
 
 # Image processing (for frame extraction reference)
-Pillow>=10.0.0
+Pillow
+
 
 # Data handling
-dataclasses-json>=0.5.7
+dataclasses-json
 
 # Optional: for improved logging
-colorama>=0.4.6
+colorama
 
 # Text-to-speech narration
-edge-tts>=6.1.0
+edge-tts
 
 # ElevenLabs TTS API
-requests>=2.31.0
+requests
+
+# Free reCAPTCHA audio solver support
+SpeechRecognition
+

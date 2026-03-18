@@ -420,30 +420,82 @@ class CamufoxVideoGenerator:
             return set()
 
     def _wait_for_new_video(self, page, before_urls: set) -> Optional[str]:
+        """Detect new video via network response interception + DOM fallback.
+
+        Uses Playwright's response listener for instant detection the moment
+        the browser receives a video response.
+        """
         timeout = self.timeout
-        logger.info("Waiting for new video (timeout: %ds)...", timeout)
-        poll_interval = 3
-        max_polls = timeout // poll_interval
-        for i in range(max_polls):
-            time.sleep(poll_interval)
-            elapsed = (i + 1) * poll_interval
+        logger.info("Waiting for new video (event-driven, timeout: %ds)...", timeout)
+
+        detected_video = {"url": None}
+
+        def _on_response(response):
             try:
-                current_urls = self._get_all_video_urls(page)
-                new_urls = current_urls - before_urls - self._known_video_urls
-                if new_urls:
-                    url = next(iter(new_urls))
-                    logger.info("New video at %ds: %s", elapsed, url[:120])
-                    return url
-                if elapsed >= 9 and elapsed % 9 == 0:
-                    body = page.inner_text("body")[:600]
-                    if "Server failed" in body:
-                        logger.error("Grok returned 'Server failed'")
-                        return None
-                if elapsed % 30 == 0:
-                    logger.info("   ... waiting for video (%ds / %ds)", elapsed, timeout)
-            except Exception as e:
-                if i % 20 == 0:
-                    logger.debug("Poll error: %s", e)
+                url = response.url
+                if url in before_urls or url in self._known_video_urls:
+                    return
+                if "thumbnail" in url:
+                    return
+                ct = response.headers.get("content-type", "")
+                is_video = (
+                    "video" in ct
+                    or url.endswith(".mp4")
+                    or ".mp4?" in url
+                    or "video" in url.split("?")[0].rsplit("/", 1)[-1]
+                )
+                if is_video and detected_video["url"] is None:
+                    detected_video["url"] = url
+                    logger.info("⚡ Video response intercepted: %s", url[:120])
+            except Exception:
+                pass
+
+        page.on("response", _on_response)
+
+        start = time.time()
+        last_status_log = 0
+
+        try:
+            while True:
+                elapsed = time.time() - start
+                if elapsed >= timeout:
+                    break
+
+                if detected_video["url"]:
+                    logger.info("Video detected via network in %.1fs", elapsed)
+                    return detected_video["url"]
+
+                try:
+                    current_urls = self._get_all_video_urls(page)
+                    new_urls = current_urls - before_urls - self._known_video_urls
+                    if new_urls:
+                        url = next(iter(new_urls))
+                        logger.info("Video detected via DOM in %.1fs: %s", elapsed, url[:120])
+                        return url
+                except Exception:
+                    pass
+
+                if elapsed >= 9 and elapsed - last_status_log >= 9:
+                    try:
+                        body = page.inner_text("body")[:600]
+                        if "Server failed" in body:
+                            logger.error("Grok returned 'Server failed'")
+                            return None
+                    except Exception:
+                        pass
+
+                int_elapsed = int(elapsed)
+                if int_elapsed > 0 and int_elapsed % 30 == 0 and int_elapsed != last_status_log:
+                    logger.info("   ... waiting for video (%.0fs / %ds)", elapsed, timeout)
+                    last_status_log = int_elapsed
+
+                time.sleep(0.5)
+        finally:
+            try:
+                page.remove_listener("response", _on_response)
+            except Exception:
+                pass
+
         logger.error("Timed out after %ds", timeout)
         return None
 

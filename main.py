@@ -29,20 +29,28 @@ from pipeline.pipeline_logger import (
 from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
-from pipeline.camufox_video_generator import CamufoxVideoGenerator
+from pipeline.chrome_video_generator import ChromeVideoGenerator
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
+from pipeline.account_manager import AccountManager
+from pipeline.grok_account_bootstrap import GrokAccountBootstrapper
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
     parser.add_argument("--auth", action="store_true", help="Authenticate with Grok")
+    parser.add_argument(
+        "--auto-create-accounts",
+        type=int,
+        default=0,
+        help="Automatically create N Grok accounts using temp mail and save reusable cookies",
+    )
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
-    parser.add_argument("--profile", default=None, help="CamoufFox profile name")
+    parser.add_argument("--profile", default=None, help="Chrome profile name")
     return parser.parse_args()
 
 
@@ -56,15 +64,46 @@ def main():
         level="INFO",
     )
     logger = logging.getLogger("pipeline.main")
+    account_mgr = AccountManager(PROJECT_ROOT / "credentials")
 
     # ── Auth mode ────────────────────────────────────────────────────
     if args.auth:
-        gen = CamufoxVideoGenerator(
-            profile_name=args.profile or config.get("camoufox_profile", "grok_default"),
+        gen = ChromeVideoGenerator(
+            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
             headless=False,
             grok_url=config.get("grok_url", "https://grok.com"),
+            cdp_host=config.get("cdp_host", "127.0.0.1"),
+            cdp_port=config.get("cdp_port", 9222),
         )
         gen.authenticate()
+        return
+
+    if args.auto_create_accounts > 0:
+        gen = ChromeVideoGenerator(
+            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+            headless=False,
+            grok_url=config.get("grok_url", "https://grok.com"),
+            timeout=config.get("generation_timeout", 300),
+            max_retries=config.get("max_retries", 3),
+            download_dir=str(CLIPS_DIR),
+            cdp_host=config.get("cdp_host", "127.0.0.1"),
+            cdp_port=config.get("cdp_port", 9222),
+            docker_chrome=config.get("docker_chrome", False),
+        )
+        created = []
+        try:
+            bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
+            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
+        finally:
+            gen.stop_browser()
+
+        logger.info(
+            "Auto account bootstrap finished: %d/%d created",
+            len(created),
+            args.auto_create_accounts,
+        )
+        if created:
+            logger.info("Created accounts: %s", ", ".join(created))
         return
 
     # ── Preflight ────────────────────────────────────────────────────
@@ -119,18 +158,32 @@ def main():
     progress = ProgressTracker(schedule.total_clips, logging.getLogger("pipeline.progress"))
 
     # ── Generator ────────────────────────────────────────────────────
-    generator = CamufoxVideoGenerator(
-        profile_name=args.profile or config.get("camoufox_profile", "grok_default"),
-        headless=args.headless or config.get("camoufox_headless", False),
+    generator = ChromeVideoGenerator(
+        profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+        headless=args.headless or config.get("chrome_headless", False),
         grok_url=config.get("grok_url", "https://grok.com"),
         timeout=config.get("generation_timeout", 300),
         max_retries=config.get("max_retries", 3),
         download_dir=str(CLIPS_DIR),
+        cdp_host=config.get("cdp_host", "127.0.0.1"),
+        cdp_port=config.get("cdp_port", 9222),
+        docker_chrome=config.get("docker_chrome", False),
     )
 
     # ── Generate ─────────────────────────────────────────────────────
     try:
         generator.start_browser()
+
+        current_account = account_mgr.get_current_account()
+        if current_account and current_account.cookies:
+            if generator.apply_account_cookies(current_account.cookies):
+                logger.info("Using saved Grok account: %s", current_account.name)
+            else:
+                logger.warning("Failed to apply cookies for account '%s'", current_account.name)
+        elif account_mgr.account_count() > 0:
+            logger.warning("Accounts exist but current account has no cookies")
+        else:
+            logger.info("No saved Grok accounts found; using profile session auth")
 
         previous_summary = ""
         last_frame_paths: list[str] = []
@@ -157,10 +210,11 @@ def main():
                     clip_log.info("Skipping (already done): %s", clip_id)
                     existing_clip = clip_mgr.get_clip(clip_id)
                     if existing_clip and existing_clip.frame_path:
-                        last_frame_paths = [
+                        existing_paths = [
                             p.strip() for p in existing_clip.frame_path.split(",")
                             if p.strip() and Path(p.strip()).exists()
                         ]
+                        last_frame_paths = existing_paths[-1:] if existing_paths else []
                         previous_summary = existing_clip.summary
                     continue
 
@@ -173,7 +227,8 @@ def main():
                 has_reference_frame = use_ref
                 ref_frames: list[str] = []
                 if use_ref:
-                    ref_frames = [p for p in last_frame_paths if Path(p).exists()]
+                    valid_ref = [p for p in last_frame_paths if Path(p).exists()]
+                    ref_frames = valid_ref[-1:] if valid_ref else []
                     if ref_frames:
                         reason = "within-scene continuation" if is_continuation_within_scene else "continuous_with_previous"
                         clip_log.info(
@@ -224,19 +279,52 @@ def main():
                 resume_mgr.mark_clip_started(scene.scene_id, clip_id)
 
                 # ── Generate clip ────────────────────────────
-                result = generator.generate_clip(
-                    prompt_text=grok_prompt,
-                    output_path=clip_path,
-                    reference_frames=ref_frames if ref_frames else None,
-                    clip_duration=clip_plan.duration,
-                )
+                result = None
+                rotation_attempts = 0
+                max_rotation_attempts = max(1, account_mgr.account_count())
+                while True:
+                    result = generator.generate_clip(
+                        prompt_text=grok_prompt,
+                        output_path=clip_path,
+                        reference_frames=ref_frames if ref_frames else None,
+                        clip_duration=clip_plan.duration,
+                    )
+
+                    if not result.rate_limited:
+                        break
+
+                    clip_log.warning("Rate-limited on %s", clip_id)
+                    if account_mgr.account_count() <= 1:
+                        break
+
+                    rotation_attempts += 1
+                    if rotation_attempts > max_rotation_attempts:
+                        clip_log.warning("No more accounts available to rotate for %s", clip_id)
+                        break
+
+                    if not account_mgr.mark_rate_limited():
+                        next_account = account_mgr.wait_for_available_account()
+                    else:
+                        next_account = account_mgr.get_current_account()
+
+                    if not next_account or not next_account.cookies:
+                        clip_log.warning("Rotation selected no valid account")
+                        break
+
+                    applied = generator.apply_account_cookies(next_account.cookies)
+                    if not applied:
+                        clip_log.warning("Failed applying rotated account '%s'", next_account.name)
+                        break
+
+                    clip_log.info("Rotated to account '%s' and retrying %s", next_account.name, clip_id)
 
                 if result.success:
                     # Extract key frames for continuity
                     extracted_frames = extract_key_frames(
                         clip_path, output_dir=frame_dir
                     )
-                    last_frame_paths = [str(f) for f in extracted_frames]
+                    only_last = [str(f) for f in extracted_frames if Path(f).exists()]
+                    last_frame_paths = only_last[-1:] if only_last else []
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"
 
                     record.status = "done"

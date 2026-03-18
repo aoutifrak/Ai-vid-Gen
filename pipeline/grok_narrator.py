@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Optional, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from pipeline.camufox_video_generator import CamufoxVideoGenerator
+    from pipeline.chrome_video_generator import ChromeVideoGenerator
 
 logger = logging.getLogger(__name__)
 
@@ -35,10 +35,10 @@ AUDIO_POLL_INTERVAL = 2     # Seconds between audio download checks
 class GrokNarrator:
     """Generate narration audio using Grok's chat Read-Aloud TTS."""
 
-    def __init__(self, generator: "CamufoxVideoGenerator"):
+    def __init__(self, generator: "ChromeVideoGenerator"):
         """
         Args:
-            generator: An already-started CamufoxVideoGenerator with a
+            generator: An already-started ChromeVideoGenerator with a
                        live browser context (generator._ctx must exist).
         """
         self._gen = generator

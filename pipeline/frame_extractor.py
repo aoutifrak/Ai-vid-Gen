@@ -134,16 +134,10 @@ def extract_key_frames(
 
     stem = video_path.stem
 
-    first_ts = min(first_offset, duration * 0.1)
-    mid_ts = duration / 2.0
     last_ts = max(0, duration - last_offset)
 
-    if duration < 2.0:
-        timestamps = [(mid_ts, "mid")]
-    elif duration < 4.0:
-        timestamps = [(first_ts, "first"), (last_ts, "last")]
-    else:
-        timestamps = [(first_ts, "first"), (mid_ts, "mid"), (last_ts, "last")]
+    # Only extract the last frame for continuity reference
+    timestamps = [(last_ts, "last")]
 
     frames: list[Path] = []
     for ts, label in timestamps:

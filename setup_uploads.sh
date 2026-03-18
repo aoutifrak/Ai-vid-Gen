@@ -16,12 +16,20 @@ source /home/kali/Desktop/env/bin/activate
 echo "🔧 SortsMaker Upload Setup"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 
-# Check for Camoufox (required for YouTube/TikTok uploaders)
-if ! python3 -c "import camoufox" 2>/dev/null; then
+# Check for Chrome (required for YouTube/TikTok uploaders)
+if ! command -v google-chrome-stable &>/dev/null && ! command -v google-chrome &>/dev/null && ! command -v chromium &>/dev/null; then
     echo ""
-    echo "⚠️  Camoufox not found. Install it:"
-    echo "   pip install camoufox[geoip]"
-    echo "   camoufox fetch"
+    echo "⚠️  Chrome not found. Install it:"
+    echo "   sudo apt update && sudo apt install -y google-chrome-stable"
+    echo ""
+fi
+
+# Check for Playwright (required for browser automation)
+if ! python3 -c "import playwright" 2>/dev/null; then
+    echo ""
+    echo "⚠️  Playwright not found. Install it:"
+    echo "   pip install playwright"
+    echo "   playwright install chromium"
     echo ""
 fi
 

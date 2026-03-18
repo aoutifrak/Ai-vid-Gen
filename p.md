@@ -52,7 +52,7 @@ The pipeline:
 All scenes are sent to ChatGPT in a **single batch message** (not one by one).
 Two AI characters generate and review the descriptions:
 
-1. **Director** — Receives ALL scenes at once, generates DESCRIPTION + NEGATIVE for each
+1. **Director** — Receivefs ALL scenes at once, generates DESCRIPTION + NEGATIVE for each
 2. **Author** — Reviews ALL descriptions at once, improves quality and continuity
 
 **Best for:** High-quality production, creative descriptions, complex visual storytelling.
@@ -66,7 +66,14 @@ When using ChatGPT (`usegpt: true`), the Director and Author must respond in thi
 ### Per-Scene Format (batch mode)
 
 ```
-SCENE 1:
+SCENE 1:  "gluetun": {
+      "vpn_service_provider": "nordvpn",
+      "vpn_type": "openvpn",
+      "openvpn_config": "/gluetun/pl128.nordvpn.com.tcp.ovpn",
+      "openvpn_user": "wngZ5y8MeV1DP1beGzn6S2Df",
+      "openvpn_password": "fbxNxVU4LcEQigWbdpVogzY1",
+      "openvpn_dir": "./openvpn"
+  }
 DESCRIPTION: [cinematic visual description — camera movement, lighting, actions, environment]
 NEGATIVE: [comma-separated list of unwanted elements]
 

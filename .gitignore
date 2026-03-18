@@ -17,6 +17,7 @@ accounts.json
 # ── Browser profiles (huge) ──
 camoufox_data/
 chrome_*/
+chrome_profiles/
 
 # ── Generated data / media ──
 output/

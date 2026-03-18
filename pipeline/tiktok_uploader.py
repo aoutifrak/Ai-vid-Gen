@@ -1,9 +1,8 @@
 """
-tiktok_uploader.py — Browser-based TikTok upload via Camoufox.
+tiktok_uploader.py — Browser-based TikTok upload via Chrome.
 
-Adapted from CPA-Video's tiktok_video_uploader.py.
-Uses Camoufox with persistent login to upload videos without needing
-access to the tiktok-uploader library or TikTok API credentials.
+Uses a real Chrome browser with persistent login to upload videos
+without needing the tiktok-uploader library or TikTok API credentials.
 
 Authentication:
     1. First run:  opens browser → user logs in → cookies saved
@@ -27,18 +26,18 @@ from pipeline.config import PROJECT_ROOT
 logger = logging.getLogger(__name__)
 
 # Browser availability
-HAS_CAMOUFOX = False
+HAS_CHROME = False
 try:
-    from camoufox.sync_api import Camoufox
-    HAS_CAMOUFOX = True
+    from pipeline.chrome_browser import ChromeBrowser, find_chrome
+    HAS_CHROME = find_chrome() is not None
 except ImportError:
     pass
 
 # Paths
 CREDENTIALS_DIR = PROJECT_ROOT / "credentials" / "tiktok"
 CREDENTIALS_DIR.mkdir(parents=True, exist_ok=True)
-CAMOUFOX_DATA_DIR = PROJECT_ROOT / "credentials" / "camoufox_data"
-CAMOUFOX_DATA_DIR.mkdir(parents=True, exist_ok=True)
+CHROME_PROFILE_DIR = PROJECT_ROOT / "credentials" / "chrome_profiles"
+CHROME_PROFILE_DIR.mkdir(parents=True, exist_ok=True)
 
 
 @dataclass
@@ -57,11 +56,11 @@ class TTUploadOptions:
 # ─────────────────────────────────────────────────────────────────────
 
 class TikTokAuthenticator:
-    """Open Camoufox browser for TikTok login."""
+    """Open Chrome browser for TikTok login."""
 
     def __init__(self, account_name: str = "default"):
         self.account_name = account_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "tiktok" / account_name
+        self.data_dir = CHROME_PROFILE_DIR / "tiktok" / account_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.marker = CREDENTIALS_DIR / f"{account_name}.json"
 
@@ -70,8 +69,8 @@ class TikTokAuthenticator:
 
     def authenticate(self) -> bool:
         """Open browser for TikTok login (runs in separate thread to avoid asyncio conflicts)."""
-        if not HAS_CAMOUFOX:
-            logger.error("Camoufox not installed.  pip install camoufox[geoip] && camoufox fetch")
+        if not HAS_CHROME:
+            logger.error("Chrome not installed. Install google-chrome-stable")
             return False
 
         import threading, asyncio
@@ -93,21 +92,18 @@ class TikTokAuthenticator:
 
     def _do_authenticate(self) -> bool:
         """Internal: open browser for login (must run in clean thread)."""
-        print("\n🦊 Opening browser for TikTok login ...")
+        print("\n🌐 Opening Chrome for TikTok login ...")
         print("   1) Log in to your TikTok account")
         print("   2) Navigate to https://www.tiktok.com/creator-center/upload")
         print("   3) Close the browser when done\n")
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9231,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.new_page()
             page.goto("https://www.tiktok.com/creator-center/upload", wait_until="domcontentloaded", timeout=60_000)
 
@@ -116,10 +112,7 @@ class TikTokAuthenticator:
             except Exception:
                 pass
 
-            try:
-                ctx.close()
-            except Exception:
-                pass
+            cb.stop()
 
             self.marker.write_text(json.dumps({
                 "account": self.account_name,
@@ -143,12 +136,12 @@ class TikTokUploader:
 
     def __init__(self, account_name: str = "default"):
         self.account_name = account_name
-        self.data_dir = CAMOUFOX_DATA_DIR / "tiktok" / account_name
+        self.data_dir = CHROME_PROFILE_DIR / "tiktok" / account_name
 
     def upload(self, options: TTUploadOptions) -> Dict:
         """Upload video to TikTok. Returns {success, error}."""
-        if not HAS_CAMOUFOX:
-            return {"success": False, "error": "Camoufox not installed"}
+        if not HAS_CHROME:
+            return {"success": False, "error": "Chrome not installed"}
         if not options.video_path or not os.path.isfile(options.video_path):
             return {"success": False, "error": f"Video not found: {options.video_path}"}
 
@@ -192,18 +185,15 @@ class TikTokUploader:
 
     def _do_upload(self, options: TTUploadOptions) -> Dict:
         log = lambda msg: print(msg, flush=True)
-        ctx = None
+        cb = None
 
         try:
-            camoufox = Camoufox(
+            cb = ChromeBrowser(
+                profile_dir=self.data_dir,
+                cdp_port=9231,
                 headless=False,
-                geoip=True,
-                persistent_context=True,
-                user_data_dir=str(self.data_dir),
-                locale="en-US",
-                i_know_what_im_doing=True,
             )
-            ctx = camoufox.start()
+            ctx = cb.start()
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             page.set_viewport_size({"width": 1280, "height": 900})
 
@@ -215,7 +205,7 @@ class TikTokUploader:
             # Check if redirected to login
             if "login" in page.url.lower():
                 log("❌ Not logged in — run: python -m pipeline.tiktok_uploader auth")
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Not logged in"}
 
             # ── Step 2: Find file input ──
@@ -242,7 +232,7 @@ class TikTokUploader:
                 time.sleep(1)
 
             if not file_input:
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "File input not found on TikTok upload page"}
 
             # ── Step 3: Set file ──
@@ -409,7 +399,7 @@ class TikTokUploader:
 
             if not post_clicked:
                 log("   ❌ Could not find Post button")
-                ctx.close()
+                cb.stop()
                 return {"success": False, "error": "Post button not found"}
 
             # Wait for confirmation dialog to appear
@@ -503,7 +493,7 @@ class TikTokUploader:
             time.sleep(3)
 
             try:
-                ctx.close()
+                cb.stop()
             except Exception:
                 pass
 
@@ -518,8 +508,8 @@ class TikTokUploader:
         except Exception as e:
             logger.exception("TikTok upload error")
             try:
-                if ctx:
-                    ctx.close()
+                if cb:
+                    cb.stop()
             except Exception:
                 pass
             return {"success": False, "error": str(e)}

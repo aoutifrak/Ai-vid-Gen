@@ -385,6 +385,49 @@ class AccountManager:
     def account_count(self) -> int:
         return len(self._accounts)
 
+    def has_account(self, name: str) -> bool:
+        """Return True if an account name already exists."""
+        return any(acc.name == name for acc in self._accounts)
+
+    def next_auto_name(self, prefix: str = "grok_auto") -> str:
+        """Generate a unique account name using an incrementing suffix."""
+        idx = 1
+        while True:
+            candidate = f"{prefix}_{idx:03d}"
+            if not self.has_account(candidate):
+                return candidate
+            idx += 1
+
+    def add_account_from_context(self, name: str, context) -> bool:
+        """Save auth cookies from a Playwright browser context."""
+        try:
+            all_cookies = context.cookies(["https://grok.com"])
+        except Exception as e:
+            logger.error("Failed to read cookies from context: %s", e)
+            return False
+
+        pw_cookies = []
+        for c in all_cookies:
+            if c.get("name") not in AUTH_COOKIE_NAMES:
+                continue
+            cookie = {
+                "name": c.get("name", ""),
+                "value": c.get("value", ""),
+                "domain": c.get("domain", ".grok.com"),
+                "path": c.get("path", "/"),
+                "sameSite": c.get("sameSite", "None"),
+                "secure": c.get("secure", True),
+            }
+            if c.get("expires"):
+                cookie["expires"] = c["expires"]
+            pw_cookies.append(cookie)
+
+        if not pw_cookies:
+            logger.error("No auth cookies found in context for account '%s'", name)
+            return False
+
+        return self.add_account(name, pw_cookies)
+
     # ── Rotation ─────────────────────────────────────────────────
 
     def get_current_account(self) -> Optional[Account]:

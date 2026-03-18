@@ -63,7 +63,7 @@ from pipeline.thumbnail_generator import (
     mark_thumbnail_used,
 )
 
-# Try to import uploaders (may not be available if Camoufox is missing)
+# Try to import uploaders (may not be available if Chrome is missing)
 try:
     from pipeline.youtube_uploader import YouTubeManager
     HAS_YOUTUBE = True
@@ -356,7 +356,7 @@ def run_once(args) -> bool:
     # YouTube upload
     if YOUTUBE_ENABLED:
         if not HAS_YOUTUBE:
-            logger.warning("⚠️  YouTube uploader not available (Camoufox missing?). Skipping.")
+            logger.warning("⚠️  YouTube uploader not available (Chrome missing?). Skipping.")
         else:
             logger.info("\n  📺 Uploading to YouTube (%s, %s) ...", YOUTUBE_CHANNEL, YOUTUBE_PRIVACY)
             try:

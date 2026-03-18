@@ -1,194 +1,146 @@
 [
 {
-  "scene_id": 1,
-  "continuous_with_previous": false,
-  "description": "Cinematic animated reconstruction of an ancient Persian yakhchal rising from the desert at sunset. Warm golden light wraps around the mud-brick dome as sand drifts across the foreground. A tall wind catcher stands prominently against the glowing horizon.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Soft desert wind moving sand across foreground",
-      "Gradual warm sunset light shift across textured brick",
-      "Subtle atmospheric haze drifting near ground"
-    ],
-    "camera_effects": [
-      "Slow 6-second dolly-in toward dome",
-      "Stable centered framing"
-    ],
-    "style": "semi-realistic grounded motion",
-    "emotion_tone": "awe and historical grandeur"
-  },
-  "audio_guide": {
-    "background_music": "low ambient santur drone",
-    "sound_effects": "soft desert wind"
-  },
-  "narration": "In the heart of the desert, ancient Persian engineers built monuments to cold."
+"scene_id": 1,
+"continuous_with_previous": false,
+"description": "Quiet nighttime city street with wet pavement reflecting dim yellow streetlights. A small dog slowly walks along the sidewalk, his paws tapping softly. His loose collar tag clinks faintly as rain puddles shimmer around him.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Small dog walking slowly along sidewalk",
+"Light rain droplets falling into puddles",
+"Collar tag swinging slightly with each step"
+],
+"camera_effects": [
+"Slow cinematic tracking shot following dog",
+"Low ground-level framing"
+],
+"style": "soft cinematic animation",
+"emotion_tone": "lonely and reflective"
+},
+"audio_guide": {
+"background_music": "soft emotional piano",
+"sound_effects": "gentle rain and faint collar tag clink"
+},
+"narration": "A small dog wanders along a quiet street. His paws tap softly against wet pavement. His collar hangs loose, tag clinking faintly with every step. The night air smells of rain and distant food carts."
 },
 {
-  "scene_id": 2,
-  "continuous_with_previous": true,
-  "description": "Camera passes through the wind catcher opening and descends into the vertical shaft beneath the dome. Warm light fades into cool blue tones as airflow drifts downward through the chamber.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Visible cool air drifting downward",
-      "Gradual lighting shift from warm to cool",
-      "Dust particles floating naturally"
-    ],
-    "camera_effects": [
-      "Slow vertical descent for 6 seconds",
-      "Centered stable framing"
-    ],
-    "style": "semi-realistic atmospheric depth",
-    "emotion_tone": "calm and immersive"
-  },
-  "audio_guide": {
-    "background_music": "soft ney flute over ambient drone",
-    "sound_effects": "low echoing airflow"
-  },
-  "narration": "Beneath the dome lies a deep chamber, protected by thick walls that resist the desert heat."
+"scene_id": 2,
+"continuous_with_previous": true,
+"description": "The dog suddenly pauses in the middle of the sidewalk under a glowing streetlight. His ears lift sharply as he listens toward the distant street.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Dog stopping suddenly",
+"Ears lifting alertly",
+"Tail twitching slightly"
+],
+"camera_effects": [
+"Slow push-in toward dog's face",
+"Shallow depth of field"
+],
+"style": "emotional character focus",
+"emotion_tone": "hopeful suspense"
+},
+"audio_guide": {
+"background_music": "light suspenseful tones",
+"sound_effects": "distant car door closing"
+},
+"narration": "He stops. Ears lift. Somewhere far away, a car door shuts. For a moment he waits, tail twitching, hoping it is the familiar sound of home. But the street stays empty."
 },
 {
-  "scene_id": 3,
-  "continuous_with_previous": false,
-  "description": "Night exterior beside the yakhchal. Shallow ponds reflect a star-filled sky. Tall shading walls cast long shadows under moonlight.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Water flowing gently into pond from qanat",
-      "Moonlight shimmering across ripples",
-      "Light breeze brushing surface"
-    ],
-    "camera_effects": [
-      "Slow lateral slide across water",
-      "Shallow focus depth"
-    ],
-    "style": "semi-realistic water physics",
-    "emotion_tone": "quiet anticipation"
-  },
-  "audio_guide": {
-    "background_music": "minimal ambient strings",
-    "sound_effects": "gentle water flow"
-  },
-  "narration": "On clear winter nights, water flows into shallow ponds exposed to the open sky."
+"scene_id": 3,
+"continuous_with_previous": true,
+"description": "The dog lowers his nose and begins slowly sniffing along the sidewalk. Warm light from a nearby bakery window glows softly while his shadow stretches across the pavement.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Dog sniffing the ground while walking slowly",
+"Soft bakery light flickering in window",
+"Dog shadow stretching across pavement"
+],
+"camera_effects": [
+"Side tracking shot following dog",
+"Low-angle cinematic framing"
+],
+"style": "soft atmospheric realism",
+"emotion_tone": "searching and uncertain"
+},
+"audio_guide": {
+"background_music": "quiet ambient piano",
+"sound_effects": "soft sniffing and distant city ambience"
+},
+"narration": "The dog moves again, nose close to the ground. He follows faint scents—bread from a bakery, damp grass, the fading trail of many strangers. Streetlights glow above him, stretching his small shadow across the sidewalk."
 },
 {
-  "scene_id": 4,
-  "continuous_with_previous": true,
-  "description": "Macro close-up of the pond surface. Ripples gradually slow as evaporation cools the water. Thin ice crystals begin forming along the edges under moonlight.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Ripples slowing naturally",
-      "Faint vapor rising",
-      "Ice crystals forming and spreading"
-    ],
-    "camera_effects": [
-      "Static macro framing",
-      "Subtle micro push-in"
-    ],
-    "style": "semi-realistic crystal growth",
-    "emotion_tone": "scientific wonder"
-  },
-  "audio_guide": {
-    "background_music": "light shimmering tones",
-    "sound_effects": "soft wind and faint ice crackling"
-  },
-  "narration": "As heat escapes into the night air, the surface cools and the first crystals appear."
+"scene_id": 4,
+"continuous_with_previous": true,
+"description": "Cold wind blows through the street. The small dog curls beside a closed shop door, shivering slightly while distant footsteps approach from down the sidewalk.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Dog curling beside door",
+"Light wind moving fur and loose paper",
+"Distant human silhouette approaching"
+],
+"camera_effects": [
+"Slow zoom from wide shot toward dog",
+"Soft vignette lighting"
+],
+"style": "dramatic emotional animation",
+"emotion_tone": "vulnerable but hopeful"
+},
+"audio_guide": {
+"background_music": "soft emotional strings",
+"sound_effects": "cold wind and approaching footsteps"
+},
+"narration": "A cold breeze passes. He curls briefly beside a shop door, shivering. Footsteps approach. The dog lifts his head, hopeful eyes watching the stranger."
 },
 {
-  "scene_id": 5,
-  "continuous_with_previous": true,
-  "description": "Early dawn light washes over the frozen pond. Persian workers in flowing robes step carefully onto the thin ice sheets, lifting them with wooden tools.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Workers bending and lifting with visible weight shift",
-      "Robes moving naturally in morning breeze",
-      "Soft dawn light increasing gradually"
-    ],
-    "camera_effects": [
-      "Slow tracking shot following workers",
-      "Stable horizontal framing"
-    ],
-    "style": "semi-realistic human physics",
-    "emotion_tone": "focused discipline"
-  },
-  "audio_guide": {
-    "background_music": "gentle hand drums",
-    "sound_effects": "ice scraping and footsteps"
-  },
-  "narration": "At dawn, workers harvest the frozen sheets before the sun can melt them."
+"scene_id": 5,
+"continuous_with_previous": true,
+"description": "A stranger slowly kneels beside the dog on the sidewalk. A gentle hand reaches forward as the dog cautiously leans closer to sniff.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Person kneeling slowly",
+"Hand extending carefully toward dog",
+"Dog stepping forward to sniff"
+],
+"camera_effects": [
+"Close-up shot of dog and hand",
+"Slow emotional push-in"
+],
+"style": "warm character interaction",
+"emotion_tone": "gentle trust"
+},
+"audio_guide": {
+"background_music": "soft hopeful piano notes",
+"sound_effects": "collar tag rattling softly"
+},
+"narration": "The person kneels slowly. A hand reaches out. The dog hesitates… then inches forward, sniffing. The tag on his collar rattles softly."
 },
 {
-  "scene_id": 6,
-  "continuous_with_previous": false,
-  "description": "Interior underground chamber. Workers lower ice blocks carefully and stack them in organized layers, spreading straw between each level.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Lowering ice blocks using rope with controlled effort",
-      "Spreading straw evenly between layers",
-      "Condensation forming on ice"
-    ],
-    "camera_effects": [
-      "Slow upward crane revealing growing stack",
-      "Cool blue lighting emphasis"
-    ],
-    "style": "semi-realistic physical weight accuracy",
-    "emotion_tone": "methodical precision"
-  },
-  "audio_guide": {
-    "background_music": "deep ambient tones",
-    "sound_effects": "rope creaks and straw rustle"
-  },
-  "narration": "Deep underground, the ice is stacked in layers, separated to trap the cold within."
+"scene_id": 6,
+"continuous_with_previous": true,
+"description": "Under the streetlight the stranger reads the dog's collar tag while pulling out a phone. The dog looks up as his tail slowly begins wagging.",
+"reference_image": "attached",
+"animation_instructions": {
+"main_actions": [
+"Person reading the collar tag",
+"Phone being pulled from pocket",
+"Dog tail slowly wagging"
+],
+"camera_effects": [
+"Gentle upward tilt toward dog's hopeful face",
+"Soft fade-out ending"
+],
+"style": "warm cinematic closing",
+"emotion_tone": "hopeful resolution"
 },
-{
-  "scene_id": 7,
-  "continuous_with_previous": false,
-  "description": "Blazing summer exterior. A worker exits the yakhchal carrying a heavy ice block into harsh sunlight. Heat haze rises from the desert floor.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Worker walking with visible weight shift",
-      "Condensation droplets falling from ice",
-      "Heat distortion in background air"
-    ],
-    "camera_effects": [
-      "Slow tracking shot from shade into sunlight",
-      "Natural lens flare"
-    ],
-    "style": "semi-realistic environmental contrast",
-    "emotion_tone": "resilient triumph"
-  },
-  "audio_guide": {
-    "background_music": "subtle uplifting orchestral swell",
-    "sound_effects": "footsteps on sand and water dripping"
-  },
-  "narration": "When summer arrives, the yakhchal releases winter’s preserved cold back to the people."
+"audio_guide": {
+"background_music": "warm uplifting piano resolution",
+"sound_effects": "soft rain and quiet tail wag movement"
 },
-{
-  "scene_id": 8,
-  "continuous_with_previous": false,
-  "description": "Wide night shot of the yakhchal under a clear star-filled sky. The wind catcher stands tall as soft moonlight illuminates the dome.",
-  "reference_image": "attached",
-  "animation_instructions": {
-    "main_actions": [
-      "Gentle wind moving through wind catcher",
-      "Subtle star twinkle",
-      "Soft moonlight shifting across brick texture"
-    ],
-    "camera_effects": [
-      "Slow upward crane revealing full structure",
-      "Stable final hold"
-    ],
-    "style": "semi-realistic cinematic finish",
-    "emotion_tone": "enduring legacy"
-  },
-  "audio_guide": {
-    "background_music": "ethereal nocturnal strings",
-    "sound_effects": "soft continuous wind"
-  },
-  "narration": "The yakhchal stands as proof that understanding nature can preserve the cold—even in the desert."
+"narration": "The stranger reads the name on the tag, pulls out a phone… and the dog’s tail begins to wag."
 }
 ]
