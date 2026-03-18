@@ -106,16 +106,20 @@ def extract_key_frames(
     last_offset: float = 1.0,
 ) -> list[Path]:
     """
-    Extract three key frames from a video: first, middle, and last.
+    Extract the last frame from a video for visual continuity reference.
+
+    Only the final frame (``last_offset`` seconds before the end) is
+    extracted and returned.  The ``first_offset`` parameter is accepted
+    for API compatibility but is currently unused.
 
     Args:
         video_path: Path to the source video.
         output_dir: Directory to save frames. Defaults to video's parent.
-        first_offset: Seconds from start for the first frame.
-        last_offset: Seconds before end for the last frame.
+        first_offset: Unused — kept for backward-compatible call-sites.
+        last_offset: Seconds before end to grab the reference frame.
 
     Returns:
-        List of Paths to extracted frame JPGs (up to 3).
+        List of Paths to extracted frame JPGs (at most 1 element).
     """
     video_path = Path(video_path)
     if not video_path.exists():
