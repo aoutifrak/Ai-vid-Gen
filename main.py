@@ -30,7 +30,7 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.camufox_video_generator import CamufoxVideoGenerator
-from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
+from pipeline.frame_extractor import extract_key_frames, extract_last_frame, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
@@ -43,6 +43,16 @@ def parse_args():
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="CamoufFox profile name")
+    parser.add_argument(
+        "--create-account",
+        metavar="NAME",
+        help="Auto-create a Grok/X account using a temp email and save it under NAME",
+    )
+    parser.add_argument(
+        "--captcha-key",
+        default=None,
+        help="Capsolver API key for captcha solving (also read from CAPSOLVER_API_KEY env var)",
+    )
     return parser.parse_args()
 
 
@@ -66,6 +76,22 @@ def main():
         )
         gen.authenticate()
         return
+
+    # ── Auto-create account mode ──────────────────────────────────────
+    if args.create_account:
+        import os
+        from pipeline.grok_account_creator import GrokAccountCreator
+        from pipeline.account_manager import AccountManager
+
+        captcha_key = args.captcha_key or os.environ.get("CAPSOLVER_API_KEY", "")
+        creator = GrokAccountCreator(
+            account_name=args.create_account,
+            capsolver_api_key=captcha_key,
+            headless=args.headless or config.get("camoufox_headless", False),
+        )
+        acct_mgr = AccountManager(PROJECT_ROOT / "credentials")
+        success = creator.create_and_save(acct_mgr)
+        sys.exit(0 if success else 1)
 
     # ── Preflight ────────────────────────────────────────────────────
     if not check_ffmpeg():
@@ -232,11 +258,9 @@ def main():
                 )
 
                 if result.success:
-                    # Extract key frames for continuity
-                    extracted_frames = extract_key_frames(
-                        clip_path, output_dir=frame_dir
-                    )
-                    last_frame_paths = [str(f) for f in extracted_frames]
+                    # Extract only the last frame for continuity (1 img, not 3)
+                    last_frame = extract_last_frame(clip_path)
+                    last_frame_paths = [str(last_frame)] if last_frame else []
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"
 
                     record.status = "done"
