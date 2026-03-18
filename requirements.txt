@@ -5,13 +5,15 @@ python-dotenv
 # Browser automation (Chrome + Playwright)
 playwright
 
-Generating
 # Video processing
 ffmpeg-python
 opencv-python
 
 # Image processing (for frame extraction reference)
 Pillow
+
+# Video download
+yt-dlp
 
 
 # Data handling
