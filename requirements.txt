@@ -22,5 +22,10 @@ colorama>=0.4.6
 # Text-to-speech narration
 edge-tts>=6.1.0
 
-# ElevenLabs TTS API
+# ElevenLabs TTS API / Grok account creator (temp mail, capsolver)
 requests>=2.31.0
+
+# Captcha solving — free tier (500 credits/day); optional but recommended
+# for automated Grok account creation (--create-account).
+# Set CAPSOLVER_API_KEY env var or pass --captcha-key to main.py.
+capsolver>=1.0.0
