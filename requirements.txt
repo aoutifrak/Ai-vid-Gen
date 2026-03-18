@@ -24,3 +24,7 @@ edge-tts>=6.1.0
 
 # ElevenLabs TTS API
 requests>=2.31.0
+
+# Automated account creation — temp-mail + free captcha solver
+SpeechRecognition>=3.10.0
+pydub>=0.25.1

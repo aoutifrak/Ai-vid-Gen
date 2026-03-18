@@ -30,7 +30,7 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.camufox_video_generator import CamufoxVideoGenerator
-from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
+from pipeline.frame_extractor import extract_last_frame, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
@@ -43,6 +43,13 @@ def parse_args():
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="CamoufFox profile name")
+    # Account management
+    parser.add_argument("--add-account", metavar="NAME", help="Save current Chrome cookies as a named Grok account")
+    parser.add_argument("--list-accounts", action="store_true", help="List all saved Grok accounts")
+    parser.add_argument("--create-account", metavar="NAME", nargs="?", const="",
+                        help="Auto-create a Grok account via temp-mail (NAME optional)")
+    parser.add_argument("--create-accounts", type=int, metavar="N",
+                        help="Auto-create N Grok accounts via temp-mail")
     return parser.parse_args()
 
 
@@ -65,6 +72,38 @@ def main():
             grok_url=config.get("grok_url", "https://grok.com"),
         )
         gen.authenticate()
+        return
+
+    # ── Account management modes ──────────────────────────────────────
+    from pipeline.account_manager import AccountManager
+    acct_mgr = AccountManager(PROJECT_ROOT / "credentials")
+
+    if args.list_accounts:
+        acct_mgr.print_accounts()
+        return
+
+    if args.add_account:
+        acct_mgr.add_account_interactive(args.add_account, PROJECT_ROOT)
+        return
+
+    if args.create_account is not None or args.create_accounts:
+        from pipeline.grok_account_creator import GrokAccountCreator
+        creator = GrokAccountCreator(
+            account_manager=acct_mgr,
+            project_root=PROJECT_ROOT,
+            headless=args.headless,
+        )
+        count = args.create_accounts or 1
+        names: list = []
+        if args.create_account:
+            names = [args.create_account]
+        for i in range(count):
+            name = names[i] if i < len(names) else None
+            success = creator.create_account(account_name=name)
+            if not success:
+                logger.error("Failed to create account %d/%d", i + 1, count)
+            if i < count - 1:
+                time.sleep(5)
         return
 
     # ── Preflight ────────────────────────────────────────────────────
@@ -157,10 +196,17 @@ def main():
                     clip_log.info("Skipping (already done): %s", clip_id)
                     existing_clip = clip_mgr.get_clip(clip_id)
                     if existing_clip and existing_clip.frame_path:
-                        last_frame_paths = [
+                        all_paths = [
                             p.strip() for p in existing_clip.frame_path.split(",")
                             if p.strip() and Path(p.strip()).exists()
                         ]
+                        if not all_paths:
+                            clip_log.warning(
+                                "All previously extracted frames for %s are missing on disk",
+                                clip_id,
+                            )
+                        # Use only the last frame for reference (1 image, not 3)
+                        last_frame_paths = [all_paths[-1]] if all_paths else []
                         previous_summary = existing_clip.summary
                     continue
 
@@ -232,11 +278,9 @@ def main():
                 )
 
                 if result.success:
-                    # Extract key frames for continuity
-                    extracted_frames = extract_key_frames(
-                        clip_path, output_dir=frame_dir
-                    )
-                    last_frame_paths = [str(f) for f in extracted_frames]
+                    # Extract only the last frame for visual continuity (1 image, not 3)
+                    last_frame = extract_last_frame(clip_path)
+                    last_frame_paths = [str(last_frame)] if last_frame else []
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"
 
                     record.status = "done"
