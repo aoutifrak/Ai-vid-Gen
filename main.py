@@ -30,7 +30,7 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.camufox_video_generator import CamufoxVideoGenerator
-from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
+from pipeline.frame_extractor import extract_key_frames, extract_last_frame, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
@@ -43,6 +43,8 @@ def parse_args():
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="CamoufFox profile name")
+    parser.add_argument("--create-account", action="store_true",
+                        help="Auto-create a Grok account using a temporary email address")
     return parser.parse_args()
 
 
@@ -65,6 +67,24 @@ def main():
             grok_url=config.get("grok_url", "https://grok.com"),
         )
         gen.authenticate()
+        return
+
+    # ── Auto account creation mode ───────────────────────────────────
+    if args.create_account:
+        from pipeline.grok_auto_signup import GrokAutoSignup
+        from pipeline.account_manager import AccountManager
+        signup = GrokAutoSignup(headless=args.headless)
+        account_info = signup.create_account()
+        if account_info and account_info.get("cookies"):
+            mgr = AccountManager(PROJECT_ROOT / "credentials")
+            safe_name = account_info["email"].split("@")[0]
+            mgr.add_account(safe_name, account_info["cookies"])
+            print(f"\n✅ Account created and saved: {safe_name}")
+            print(f"   Email   : {account_info['email']}")
+            print(f"   Password: {account_info['password']}")
+            print(f"   Cookies : {len(account_info['cookies'])} saved")
+        else:
+            print("\n❌ Account creation failed — see logs for details.")
         return
 
     # ── Preflight ────────────────────────────────────────────────────
@@ -232,11 +252,9 @@ def main():
                 )
 
                 if result.success:
-                    # Extract key frames for continuity
-                    extracted_frames = extract_key_frames(
-                        clip_path, output_dir=frame_dir
-                    )
-                    last_frame_paths = [str(f) for f in extracted_frames]
+                    # Extract only the last frame for visual continuity (1 image, not 3)
+                    last_frame = extract_last_frame(clip_path)
+                    last_frame_paths = [str(last_frame)] if last_frame else []
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"
 
                     record.status = "done"
