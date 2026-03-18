@@ -3,15 +3,19 @@
 main.py — Cinematic video generation pipeline.
 
 Reads prompt.json, generates video clips via Grok's /imagine page,
-extracts key frames for visual continuity, and merges everything
+extracts the last frame for visual continuity, and merges everything
 into a final video.
 
 Usage:
     python main.py               # Normal run (resume-aware)
     python main.py --auth        # Authenticate with Grok first
     python main.py --fresh       # Start fresh (ignore resume state)
+    python main.py --add-account NAME        # Save current Chrome cookies as NAME
+    python main.py --create-account          # Auto-create a Grok account via temp mail
+    python main.py --list-accounts           # Show all saved accounts
 """
 
+import os
 import sys
 import time
 import logging
@@ -34,6 +38,7 @@ from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
+from pipeline.account_manager import AccountManager
 
 
 def parse_args():
@@ -43,6 +48,14 @@ def parse_args():
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="CamoufFox profile name")
+    parser.add_argument("--add-account", metavar="NAME",
+                        help="Save current Chrome cookies as a named account")
+    parser.add_argument("--create-account", metavar="NAME", nargs="?", const="",
+                        help="Auto-create a Grok account via temp mail (optionally with a name)")
+    parser.add_argument("--list-accounts", action="store_true",
+                        help="List all saved accounts")
+    parser.add_argument("--capsolver-key", default="",
+                        help="capsolver.com API key for captcha solving (optional)")
     return parser.parse_args()
 
 
@@ -56,6 +69,30 @@ def main():
         level="INFO",
     )
     logger = logging.getLogger("pipeline.main")
+
+    # ── Account manager ───────────────────────────────────────────────
+    account_mgr = AccountManager(PROJECT_ROOT / "credentials")
+
+    # ── List accounts ─────────────────────────────────────────────────
+    if args.list_accounts:
+        account_mgr.print_accounts()
+        return
+
+    # ── Add account from Chrome ───────────────────────────────────────
+    if args.add_account:
+        ok = account_mgr.add_account_interactive(args.add_account, PROJECT_ROOT)
+        sys.exit(0 if ok else 1)
+
+    # ── Auto-create account via temp mail ─────────────────────────────
+    if args.create_account is not None:
+        name = args.create_account or ""
+        capsolver_key = args.capsolver_key or os.environ.get("CAPSOLVER_API_KEY", "")
+        ok = account_mgr.add_account_auto(
+            name=name,
+            headless=args.headless,
+            capsolver_api_key=capsolver_key,
+        )
+        sys.exit(0 if ok else 1)
 
     # ── Auth mode ────────────────────────────────────────────────────
     if args.auth:
@@ -232,9 +269,9 @@ def main():
                 )
 
                 if result.success:
-                    # Extract key frames for continuity
+                    # Extract only the last frame for visual continuity reference (1 image)
                     extracted_frames = extract_key_frames(
-                        clip_path, output_dir=frame_dir
+                        clip_path, output_dir=frame_dir, only_last=True
                     )
                     last_frame_paths = [str(f) for f in extracted_frames]
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"

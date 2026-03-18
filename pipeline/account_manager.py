@@ -366,6 +366,46 @@ class AccountManager:
             print(f"   ✅  Saved account '{name}' with {len(pw_cookies)} cookies")
         return success
 
+    def add_account_auto(
+        self,
+        name: str = "",
+        headless: bool = True,
+        capsolver_api_key: str = "",
+    ) -> bool:
+        """
+        Automatically create a new Grok account via a temporary email address
+        and save it.
+
+        Uses GrokAccountCreator which:
+          - Creates a disposable mailbox via the mail.tm API (free, no sign-up).
+          - Registers a new X/Twitter account in CamoufFox.
+          - Solves any captchas encountered (audio challenge or capsolver API).
+          - Captures the resulting session cookies and saves them here.
+
+        Args:
+            name: Human-readable label for the new account.  A UUID-based name
+                  is generated automatically when omitted.
+            headless: Run the sign-up browser headless (default True).
+            capsolver_api_key: Optional capsolver.com API key.  Falls back to
+                               the free audio-challenge solver when empty.
+
+        Returns:
+            True on success.
+        """
+        try:
+            from pipeline.grok_account_creator import GrokAccountCreator
+        except ImportError as exc:
+            logger.error("GrokAccountCreator not available: %s", exc)
+            print(f"   ❌  Could not import GrokAccountCreator: {exc}")
+            return False
+
+        creator = GrokAccountCreator(
+            account_manager=self,
+            headless=headless,
+            capsolver_api_key=capsolver_api_key,
+        )
+        return creator.create_account(name=name)
+
     def remove_account(self, name: str) -> bool:
         """Remove an account by name."""
         before = len(self._accounts)

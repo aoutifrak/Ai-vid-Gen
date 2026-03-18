@@ -104,18 +104,24 @@ def extract_key_frames(
     output_dir: str | Path | None = None,
     first_offset: float = 0.5,
     last_offset: float = 1.0,
+    only_last: bool = True,
 ) -> list[Path]:
     """
-    Extract three key frames from a video: first, middle, and last.
+    Extract key frames from a video clip.
+
+    By default (only_last=True) extracts only the last frame, which is used
+    as the single reference image for the next clip generation.  Set
+    only_last=False to extract up to three frames (first, middle, last).
 
     Args:
         video_path: Path to the source video.
         output_dir: Directory to save frames. Defaults to video's parent.
-        first_offset: Seconds from start for the first frame.
+        first_offset: Seconds from start for the first frame (used when only_last=False).
         last_offset: Seconds before end for the last frame.
+        only_last: When True (default), return only the last frame.
 
     Returns:
-        List of Paths to extracted frame JPGs (up to 3).
+        List of Paths to extracted frame JPGs (1 when only_last=True, up to 3 otherwise).
     """
     video_path = Path(video_path)
     if not video_path.exists():
@@ -133,17 +139,19 @@ def extract_key_frames(
         return []
 
     stem = video_path.stem
-
-    first_ts = min(first_offset, duration * 0.1)
-    mid_ts = duration / 2.0
     last_ts = max(0, duration - last_offset)
 
-    if duration < 2.0:
-        timestamps = [(mid_ts, "mid")]
-    elif duration < 4.0:
-        timestamps = [(first_ts, "first"), (last_ts, "last")]
+    if only_last:
+        timestamps = [(last_ts, "last")]
     else:
-        timestamps = [(first_ts, "first"), (mid_ts, "mid"), (last_ts, "last")]
+        first_ts = min(first_offset, duration * 0.1)
+        mid_ts = duration / 2.0
+        if duration < 2.0:
+            timestamps = [(mid_ts, "mid")]
+        elif duration < 4.0:
+            timestamps = [(first_ts, "first"), (last_ts, "last")]
+        else:
+            timestamps = [(first_ts, "first"), (mid_ts, "mid"), (last_ts, "last")]
 
     frames: list[Path] = []
     for ts, label in timestamps:
@@ -172,7 +180,7 @@ def extract_key_frames(
             logger.warning("Frame extraction error for %s at %.2fs: %s", video_path, ts, e)
 
     logger.info(
-        "Extracted %d key frames from %s (duration %.2fs)",
+        "Extracted %d key frame(s) from %s (duration %.2fs)",
         len(frames), video_path.name, duration,
     )
     return frames

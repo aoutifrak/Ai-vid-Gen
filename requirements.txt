@@ -24,3 +24,9 @@ edge-tts>=6.1.0
 
 # ElevenLabs TTS API
 requests>=2.31.0
+
+# ── Captcha solving (free audio-challenge strategy) ──────────────────
+# SpeechRecognition transcribes the audio captcha challenge
+SpeechRecognition>=3.10.0
+# pydub converts MP3 audio to WAV for SpeechRecognition
+pydub>=0.25.1

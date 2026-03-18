@@ -21,5 +21,8 @@
   "veo3_model": "veo-3.1-generate-preview",
   "veo3_aspect_ratio": "16:9",
   "veo3_resolution": "1080p",
-  "veo3_poll_interval": 10
+  "veo3_poll_interval": 10,
+  "reference_frames_count": 1,
+  "auto_create_accounts": false,
+  "capsolver_api_key": ""
 }
