@@ -20,6 +20,7 @@ import requests
 
 from pipeline.account_manager import AccountManager
 from pipeline.chrome_video_generator import ChromeVideoGenerator
+from pipeline.config import PROJECT_ROOT
 
 logger = logging.getLogger(__name__)
 
@@ -45,21 +46,42 @@ class TempMailClient:
         headers = kwargs.pop("headers", {})
         if token:
             headers["Authorization"] = f"Bearer {token}"
-        resp = self._session.request(method, f"{self.base_url}{path}", headers=headers, timeout=30, **kwargs)
+        try:
+            resp = self._session.request(method, f"{self.base_url}{path}", headers=headers, timeout=30, **kwargs)
+        except requests.RequestException as e:
+            raise RuntimeError(f"mail.tm request error for {path}: {e}") from e
         if resp.status_code >= 400:
             raise RuntimeError(f"mail.tm {method} {path} failed ({resp.status_code}): {resp.text[:200]}")
         if not resp.text:
             return {}
         return resp.json()
 
+    @staticmethod
+    def _extract_members(payload):
+        """Support both Hydra payloads and plain JSON arrays."""
+        if isinstance(payload, list):
+            return payload
+        if isinstance(payload, dict):
+            members = payload.get("hydra:member")
+            if isinstance(members, list):
+                return members
+            if isinstance(payload.get("items"), list):
+                return payload["items"]
+            if isinstance(payload.get("data"), list):
+                return payload["data"]
+        return []
+
     def create_inbox(self) -> TempInbox:
         """Create and authenticate a new temp inbox."""
         domains_data = self._request("GET", "/domains?page=1")
-        members = domains_data.get("hydra:member", [])
+        members = self._extract_members(domains_data)
         if not members:
             raise RuntimeError("No temp-mail domains available")
 
-        domain = members[0]["domain"]
+        first = members[0] if isinstance(members[0], dict) else {}
+        domain = first.get("domain") or first.get("name")
+        if not domain:
+            raise RuntimeError(f"Unexpected domain payload shape: {type(members[0]).__name__}")
         local = "grok" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
         address = f"{local}@{domain}"
         password = "Tm_" + "".join(random.choices(string.ascii_letters + string.digits, k=14))
@@ -77,27 +99,44 @@ class TempMailClient:
         """Poll inbox for a likely verification code (6 digits)."""
         code_re = re.compile(r"\b(\d{6})\b")
         deadline = time.time() + timeout_s
-
-        while time.time() < deadline:
-            data = self._request("GET", "/messages?page=1", token=inbox.token)
-            messages = data.get("hydra:member", [])
-            for msg in messages:
-                msg_id = msg.get("id")
-                if not msg_id:
+        try:
+            while time.time() < deadline:
+                try:
+                    data = self._request("GET", "/messages?page=1", token=inbox.token)
+                except Exception as e:
+                    logger.warning("Temp-mail poll failed: %s", e)
+                    time.sleep(poll_s)
                     continue
-                full = self._request("GET", f"/messages/{msg_id}", token=inbox.token)
-                text = " ".join(
-                    [
-                        str(full.get("subject", "")),
-                        str(full.get("intro", "")),
-                        str(full.get("text", "")),
-                        str(full.get("html", "")),
-                    ]
-                )
-                match = code_re.search(text)
-                if match:
-                    return match.group(1)
-            time.sleep(poll_s)
+
+                messages = self._extract_members(data)
+                for msg in messages:
+                    if not isinstance(msg, dict):
+                        continue
+                    msg_id = msg.get("id")
+                    if not msg_id:
+                        continue
+                    try:
+                        full = self._request("GET", f"/messages/{msg_id}", token=inbox.token)
+                    except Exception as e:
+                        logger.warning("Temp-mail message fetch failed (%s): %s", msg_id, e)
+                        continue
+                    if not isinstance(full, dict):
+                        continue
+                    text = " ".join(
+                        [
+                            str(full.get("subject", "")),
+                            str(full.get("intro", "")),
+                            str(full.get("text", "")),
+                            str(full.get("html", "")),
+                        ]
+                    )
+                    match = code_re.search(text)
+                    if match:
+                        return match.group(1)
+                time.sleep(poll_s)
+        except KeyboardInterrupt:
+            logger.warning("OTP polling interrupted by user")
+            return None
 
         return None
 
@@ -109,6 +148,8 @@ class GrokAccountBootstrapper:
         self.account_manager = account_manager
         self.generator = generator
         self.temp_mail = TempMailClient()
+        self.debug_dir = PROJECT_ROOT / "data" / "debug_bootstrap"
+        self.debug_dir.mkdir(parents=True, exist_ok=True)
 
     def bootstrap_accounts(self, count: int, name_prefix: str = "grok_auto") -> list[str]:
         """Provision `count` Grok accounts and store their cookies."""
@@ -159,10 +200,17 @@ class GrokAccountBootstrapper:
 
         if not self._open_signup(page):
             logger.warning("Could not open signup form for %s", email)
+            self._save_debug_snapshot(page, "open_signup_failed")
             return False
 
-        if not self._fill_signup_form(page, email, password):
+        if not self._start_email_signup(page, email):
             logger.warning("Could not fill signup form for %s", email)
+            self._save_debug_snapshot(page, "fill_signup_failed")
+            return False
+
+        if self._has_email_submission_error(page):
+            logger.warning("Email submission rejected by signup page for %s", email)
+            self._save_debug_snapshot(page, "email_rejected")
             return False
 
         # Try free reCAPTCHA audio solving before waiting for email OTP.
@@ -176,86 +224,264 @@ class GrokAccountBootstrapper:
         logger.info("Verification code received for %s", email)
         self._submit_verification_code(page, code)
         self._solve_captcha_if_present(page)
+        if not self._complete_signup_profile(page, password):
+            logger.warning("Could not complete signup profile for %s", email)
+            self._save_debug_snapshot(page, "complete_signup_failed")
+            return False
         time.sleep(4)
 
         return self._is_logged_in(page)
 
     @staticmethod
-    def _open_signup(page) -> bool:
+    def _iter_targets(page):
+        """Yield page then frames to support auth UIs rendered in iframes."""
+        yield page
+        for fr in page.frames:
+            if fr != page.main_frame:
+                yield fr
+
+    def _open_signup(self, page) -> bool:
         selectors = [
+            'button:has-text("Sign up with email")',
+            'a:has-text("Sign up with email")',
+            'button:has-text("Sign up with your email")',
+            'a:has-text("Sign up with your email")',
             'button:has-text("Sign up")',
             'a:has-text("Sign up")',
             'button:has-text("Create account")',
             'a:has-text("Create account")',
             '[role="button"]:has-text("Sign up")',
+            'button:has-text("Continue with email")',
+            'a:has-text("Continue with email")',
+            'button:has-text("Use email")',
+            'button:has-text("Get started")',
         ]
-        for sel in selectors:
-            try:
-                btn = page.query_selector(sel)
-                if btn and btn.is_visible():
-                    btn.click()
-                    time.sleep(1)
-                    return True
-            except Exception:
-                continue
-        return False
-
-    @staticmethod
-    def _fill_signup_form(page, email: str, password: str) -> bool:
-        def _fill_first(selectors, value):
+        for target in self._iter_targets(page):
             for sel in selectors:
                 try:
-                    el = page.query_selector(sel)
+                    btn = target.query_selector(sel)
+                    if btn and btn.is_visible():
+                        btn.click()
+                        time.sleep(1)
+                        return True
+                except Exception:
+                    continue
+
+        # JS text scan fallback
+        try:
+            clicked = page.evaluate(
+                """
+                () => {
+                    const candidates = ['sign up with email', 'sign up with your email', 'create account', 'sign up', 'continue with email', 'use email', 'get started'];
+                    const nodes = document.querySelectorAll('button, a, [role="button"]');
+                    for (const n of nodes) {
+                        const txt = (n.textContent || '').trim().toLowerCase();
+                        if (!txt) continue;
+                        if (candidates.some(c => txt.includes(c))) {
+                            n.click();
+                            return txt;
+                        }
+                    }
+                    return '';
+                }
+                """
+            )
+            if clicked:
+                time.sleep(1)
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _start_email_signup(self, page, email: str) -> bool:
+        def _fill_first(target, selectors, value):
+            for sel in selectors:
+                try:
+                    el = target.query_selector(sel)
                     if el and el.is_visible():
+                        el.click()
                         el.fill(value)
                         return True
                 except Exception:
                     continue
             return False
 
-        email_ok = _fill_first(
-            [
-                'input[type="email"]',
-                'input[name="email"]',
-                'input[autocomplete="email"]',
-                'input[placeholder*="mail" i]',
-            ],
-            email,
-        )
-        password_ok = _fill_first(
-            [
-                'input[type="password"]',
-                'input[name="password"]',
-                'input[autocomplete="new-password"]',
-            ],
-            password,
-        )
-
-        if not (email_ok and password_ok):
-            return False
-
-        submit_selectors = [
-            'button[type="submit"]',
-            'button:has-text("Continue")',
-            'button:has-text("Sign up")',
-            'button:has-text("Create")',
-        ]
-        for sel in submit_selectors:
+        def _submit(target):
+            submit_selectors = [
+                'button[type="submit"]',
+                'button:has-text("Continue")',
+                'button:has-text("Next")',
+                'button:has-text("Sign up")',
+                'button:has-text("Create")',
+                'button:has-text("Send code")',
+                'button:has-text("Email code")',
+            ]
+            for sel in submit_selectors:
+                try:
+                    btn = target.query_selector(sel)
+                    if btn and btn.is_visible() and btn.is_enabled():
+                        btn.click()
+                        time.sleep(1.3)
+                        return True
+                except Exception:
+                    continue
             try:
-                btn = page.query_selector(sel)
-                if btn and btn.is_visible() and btn.is_enabled():
-                    btn.click()
-                    time.sleep(1.5)
-                    return True
+                target.keyboard.press("Enter")
+                time.sleep(1.0)
+                return True
             except Exception:
-                continue
+                return False
 
+        mode_selectors = [
+            'button:has-text("Sign up with email")',
+            'a:has-text("Sign up with email")',
+            'button:has-text("Sign up with your email")',
+            'a:has-text("Sign up with your email")',
+            'button:has-text("Use email")',
+            'button:has-text("Continue with email")',
+        ]
+
+        email_selectors = [
+            'input[type="email"]',
+            'input[name="email"]',
+            'input[name*="email" i]',
+            'input[id*="email" i]',
+            'input[autocomplete="email"]',
+            'input[placeholder*="mail" i]',
+            'input[placeholder*="email" i]',
+            'input[name*="identifier" i]',
+            'input[type="text"][name*="user" i]',
+            'input[type="text"]',
+        ]
+
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            # Step A: force email-signup mode if a button is present.
+            clicked_mode = False
+            for target in self._iter_targets(page):
+                for sel in mode_selectors:
+                    try:
+                        btn = target.query_selector(sel)
+                        if btn and btn.is_visible() and btn.is_enabled():
+                            btn.click()
+                            clicked_mode = True
+                            time.sleep(0.6)
+                    except Exception:
+                        continue
+
+            # JS fallback for sites where pseudo selectors are unreliable.
+            try:
+                js_clicked = page.evaluate(
+                    """
+                    () => {
+                        const wanted = ['sign up with email', 'sign up with your email'];
+                        const els = Array.from(document.querySelectorAll('button, a, [role="button"]'));
+                        for (const el of els) {
+                            const txt = (el.textContent || '').trim().toLowerCase();
+                            if (wanted.some(w => txt.includes(w))) {
+                                el.click();
+                                return txt;
+                            }
+                        }
+                        return '';
+                    }
+                    """
+                )
+                if js_clicked:
+                    clicked_mode = True
+                    logger.info("Activated email signup mode via JS click: %s", js_clicked)
+                    time.sleep(0.6)
+            except Exception:
+                pass
+
+            # Free Turnstile attempt: click visible challenge frame if present.
+            self._try_turnstile_click(page)
+
+            # Step B: once email input appears, fill and submit.
+            for target in self._iter_targets(page):
+                if _fill_first(target, email_selectors, email):
+                    logger.info("Email field found and populated for signup")
+                    _submit(target)
+                    return True
+
+            if clicked_mode:
+                logger.info("Clicked email signup mode, waiting for input fields...")
+
+            time.sleep(0.5)
+
+        return False
+
+    @staticmethod
+    def _try_turnstile_click(page):
+        """Best-effort free interaction for Cloudflare Turnstile widgets."""
         try:
-            page.keyboard.press("Enter")
-            time.sleep(1.5)
-            return True
+            for fr in page.frames:
+                surl = (fr.url or "").lower()
+                if "turnstile" not in surl and "challenges.cloudflare.com" not in surl:
+                    continue
+                # Typical Turnstile checkbox selector.
+                for sel in ['input[type="checkbox"]', '[role="checkbox"]', '.ctp-checkbox-label']:
+                    try:
+                        el = fr.query_selector(sel)
+                        if el and el.is_visible():
+                            el.click()
+                            time.sleep(0.7)
+                            return
+                    except Exception:
+                        continue
         except Exception:
-            return False
+            return
+
+    def _complete_signup_profile(self, page, password: str) -> bool:
+        """Fill final profile step shown after email OTP verification."""
+        first_name = "Alex"
+        last_name = "Grok"
+
+        # Try for a short period because this step may render after transition.
+        deadline = time.time() + 20
+        while time.time() < deadline:
+            for target in self._iter_targets(page):
+                try:
+                    fn = target.query_selector('input[name*="first" i], input[placeholder*="first" i]')
+                    ln = target.query_selector('input[name*="last" i], input[placeholder*="last" i]')
+                    pw = target.query_selector('input[type="password"], input[name*="password" i]')
+                    if fn and fn.is_visible():
+                        fn.fill(first_name)
+                    if ln and ln.is_visible():
+                        ln.fill(last_name)
+                    if pw and pw.is_visible():
+                        pw.fill(password)
+
+                    for sel in [
+                        'button:has-text("Complete sign up")',
+                        'button:has-text("Complete your sign up")',
+                        'button:has-text("Continue")',
+                        'button[type="submit"]',
+                    ]:
+                        btn = target.query_selector(sel)
+                        if btn and btn.is_visible() and btn.is_enabled():
+                            btn.click()
+                            time.sleep(1.5)
+                            return True
+                except Exception:
+                    continue
+            time.sleep(0.6)
+        return False
+
+    def _save_debug_snapshot(self, page, tag: str):
+        """Save screenshot and html for selector tuning."""
+        ts = time.strftime("%Y%m%d_%H%M%S")
+        png = self.debug_dir / f"{tag}_{ts}.png"
+        html = self.debug_dir / f"{tag}_{ts}.html"
+        try:
+            page.screenshot(path=str(png), full_page=True)
+        except Exception:
+            pass
+        try:
+            html.write_text(page.content(), encoding="utf-8")
+        except Exception:
+            pass
+        logger.info("Saved debug snapshot: %s, %s", png.name, html.name)
 
     @staticmethod
     def _submit_verification_code(page, code: str):
@@ -323,6 +549,23 @@ class GrokAccountBootstrapper:
         except Exception:
             pass
         return "log in" not in body and "sign in" not in body
+
+    @staticmethod
+    def _has_email_submission_error(page) -> bool:
+        """Check page body for explicit email submission errors."""
+        try:
+            body = (page.inner_text("body") or "").lower()
+        except Exception:
+            return False
+        markers = [
+            "invalid email address",
+            "could not send verification code",
+            "too many attempts",
+            "domain",
+            "rejected",
+            "flagged for review",
+        ]
+        return any(m in body for m in markers)
 
     def _solve_captcha_if_present(self, page, max_attempts: int = 3) -> bool:
         """Solve visible reCAPTCHA using free audio challenge transcription.

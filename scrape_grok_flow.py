@@ -20,6 +20,69 @@ PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_grok_profile/g
 GROK_URL = "https://grok.com"
 
 
+def dismiss_popups(page):
+    """Best-effort dismissal of modal/pop-up overlays that block typing/clicks."""
+    dismissed = False
+
+    for sel in [
+        'button[aria-label="Close"]',
+        'button[aria-label="Dismiss"]',
+        'button[aria-label="Not now"]',
+        'button[aria-label="No thanks"]',
+        'button:has-text("Close")',
+        'button:has-text("Dismiss")',
+        'button:has-text("Not now")',
+        'button:has-text("No thanks")',
+        'button:has-text("Skip")',
+        '[role="dialog"] button[aria-label*="close" i]',
+    ]:
+        try:
+            btn = page.query_selector(sel)
+            if btn and btn.is_visible() and btn.is_enabled():
+                btn.click()
+                dismissed = True
+                time.sleep(0.2)
+        except Exception:
+            continue
+
+    try:
+        clicked = page.evaluate("""() => {
+            const candidates = [];
+            const allow = ['close', 'dismiss', 'not now', 'no thanks', 'skip', 'later'];
+            document.querySelectorAll('button, [role="button"], [aria-label]').forEach(el => {
+                const aria = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                const txt = (el.textContent || '').trim().toLowerCase();
+                const hay = `${aria} ${txt}`;
+                if (!hay) return;
+                if (!allow.some(k => hay.includes(k))) return;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) return;
+                candidates.push(el);
+            });
+            let count = 0;
+            for (const el of candidates) {
+                try {
+                    el.click();
+                    count += 1;
+                } catch (_) {}
+            }
+            return count;
+        }""")
+        if clicked:
+            dismissed = True
+    except Exception:
+        pass
+
+    if dismissed:
+        try:
+            page.keyboard.press("Escape")
+            time.sleep(0.2)
+        except Exception:
+            pass
+
+    return dismissed
+
+
 def dump_page_elements(page, label=""):
     """Dump all interactive elements on the page."""
     print(f"\n{'='*80}")
@@ -311,6 +374,9 @@ def main():
                 continue
         time.sleep(3)
 
+    if dismiss_popups(page):
+        print("Dismissed popup(s) after initial page load")
+
     print("\n" + "=" * 80)
     print("  STEP 1: PAGE LOADED — BEFORE ANY ACTION")
     print("=" * 80)
@@ -327,6 +393,7 @@ def main():
         time.sleep(1)
 
     # Type a simple test prompt (DO NOT submit yet)
+    dismiss_popups(page)
     inp = page.query_selector('[contenteditable="true"]')
     if inp:
         print("\n>>> Typing test prompt...")
@@ -351,6 +418,7 @@ def main():
             time.sleep(5)
             elapsed = 2 + t * 5
             print(f"\n>>> Polling at {elapsed}s after submit...")
+            dismiss_popups(page)
             dump_page_elements(page, f"{elapsed}s after submit")
 
             # Check if video appeared

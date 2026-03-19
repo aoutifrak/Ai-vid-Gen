@@ -24,7 +24,7 @@ IP=$(ip -4 addr show "$INTERFACE" | grep -oP '(?<=inet\s)\d+(\.\d+){3}')
 echo ""
 echo "======================================"
 echo " Hotspot Created!"
-echo " SSID: $SSID"
+echo " SSID: $SSID""narration": "The stranger reads the name on the tag, pulls out a phone… and the dog’s tail begins to wag."
 echo " Password: $PASSWORD"
 echo ""
 echo " Debian IP Address: $IP"
