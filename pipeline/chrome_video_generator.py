@@ -513,6 +513,8 @@ class ChromeVideoGenerator:
         page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
+        # Dismiss any popups that may appear after page load
+        self._dismiss_popups(page)
         try:
             page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
         except Exception:
@@ -649,6 +651,125 @@ class ChromeVideoGenerator:
         inp = page.query_selector('[contenteditable="true"].tiptap, .ProseMirror[contenteditable]')
         return inp is None
 
+    # ── Popup dismissal ──────────────────────────────────────────────
+
+    def _dismiss_popups(self, page):
+        """Dismiss any popups, overlays, or modals on the Grok /imagine page.
+
+        This method handles various popup patterns:
+        - Modal dialogs with role="dialog"
+        - Overlay backdrops that block interactions
+        - Common button text patterns (Close, OK, Got it, Dismiss, etc.)
+        - Escape key fallback for dismissible popups
+        """
+        try:
+            # 1. Handle modal dialogs
+            modal_selectors = [
+                'div[role="dialog"]',
+                'div[role="alertdialog"]',
+                'div.modal',
+                'div[data-state="open"]',
+                '[aria-modal="true"]',
+            ]
+
+            for modal_sel in modal_selectors:
+                try:
+                    modals = page.query_selector_all(modal_sel)
+                    for modal in modals:
+                        if modal.is_visible():
+                            logger.info("Found visible modal: %s", modal_sel)
+                            # Try clicking dismiss buttons inside the modal
+                            dismiss_texts = [
+                                'Close', 'OK', 'Got it', 'Dismiss',
+                                'Maybe later', 'No thanks', 'Not now',
+                                'Continue', 'Accept', 'Understood'
+                            ]
+                            for btn_text in dismiss_texts:
+                                try:
+                                    btn = modal.query_selector(f'button:has-text("{btn_text}")')
+                                    if btn and btn.is_visible():
+                                        btn.click()
+                                        time.sleep(0.5)
+                                        logger.info("Dismissed modal via '%s' button", btn_text)
+                                        return
+                                except Exception:
+                                    pass
+
+                            # Try close buttons with aria-labels
+                            for aria_label in ['Close', 'Dismiss', 'Close dialog']:
+                                try:
+                                    btn = modal.query_selector(f'button[aria-label="{aria_label}"]')
+                                    if btn and btn.is_visible():
+                                        btn.click()
+                                        time.sleep(0.5)
+                                        logger.info("Dismissed modal via aria-label='%s'", aria_label)
+                                        return
+                                except Exception:
+                                    pass
+                except Exception:
+                    pass
+
+            # 2. Generic dismiss buttons (outside modals)
+            dismiss_selectors = [
+                'button[aria-label="Close"]',
+                'button[aria-label="Dismiss"]',
+                'button[aria-label="Close dialog"]',
+                '[data-testid="close-button"]',
+                '[data-testid="dismiss-button"]',
+                'button:has-text("Close")',
+                'button:has-text("Dismiss")',
+                'button:has-text("OK")',
+                'button:has-text("Got it")',
+                'button:has-text("No thanks")',
+                'button:has-text("Maybe later")',
+                'button:has-text("Not now")',
+            ]
+
+            for sel in dismiss_selectors:
+                try:
+                    btns = page.query_selector_all(sel)
+                    for btn in btns:
+                        if btn.is_visible():
+                            btn.click()
+                            time.sleep(0.3)
+                            logger.info("Dismissed popup via selector: %s", sel)
+                            # Don't return - try to dismiss all visible popups
+                except Exception:
+                    pass
+
+            # 3. Remove overlay backdrops that block interactions
+            try:
+                page.evaluate("""
+                    () => {
+                        // Remove common overlay elements
+                        const overlays = document.querySelectorAll(
+                            '[class*="backdrop"], [class*="overlay"], [class*="Overlay"]'
+                        );
+                        overlays.forEach(el => {
+                            const rect = el.getBoundingClientRect();
+                            // Only remove full-screen overlays
+                            if (rect.width > window.innerWidth * 0.9 &&
+                                rect.height > window.innerHeight * 0.9) {
+                                el.style.display = 'none';
+                                el.style.pointerEvents = 'none';
+                            }
+                        });
+                    }
+                """)
+            except Exception:
+                pass
+
+            # 4. Press Escape as final fallback
+            try:
+                page.keyboard.press("Escape")
+                time.sleep(0.3)
+                logger.debug("Pressed Escape key to dismiss any remaining popups")
+            except Exception:
+                pass
+
+        except Exception as e:
+            logger.debug("Popup dismissal error (non-critical): %s", e)
+
     # ── Video mode selection ─────────────────────────────────────────
 
     def _select_video_mode(self, page):
@@ -763,6 +884,10 @@ class ChromeVideoGenerator:
     # ── Prompt fill & submit ─────────────────────────────────────────
 
     def _fill_and_submit(self, page, prompt_text: str):
+        # Dismiss any popups before attempting to fill the prompt
+        self._dismiss_popups(page)
+        time.sleep(0.5)
+
         inp = page.query_selector('[contenteditable="true"].tiptap')
         if not inp or not inp.is_visible():
             inp = page.query_selector('[contenteditable="true"]')

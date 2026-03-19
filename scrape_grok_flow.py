@@ -20,6 +20,85 @@ PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_grok_profile/g
 GROK_URL = "https://grok.com"
 
 
+def dismiss_popups(page):
+    """Dismiss any popups or modals on the Grok page."""
+    dismissed_count = 0
+    try:
+        # Check for modal dialogs
+        modal_selectors = [
+            'div[role="dialog"]',
+            'div[role="alertdialog"]',
+            'div.modal',
+            'div[data-state="open"]',
+            '[aria-modal="true"]',
+        ]
+
+        for modal_sel in modal_selectors:
+            try:
+                modals = page.query_selector_all(modal_sel)
+                for modal in modals:
+                    if modal.is_visible():
+                        print(f"  Found visible modal: {modal_sel}")
+                        # Try clicking dismiss buttons inside the modal
+                        dismiss_texts = [
+                            'Close', 'OK', 'Got it', 'Dismiss',
+                            'Maybe later', 'No thanks', 'Not now'
+                        ]
+                        for btn_text in dismiss_texts:
+                            try:
+                                btn = modal.query_selector(f'button:has-text("{btn_text}")')
+                                if btn and btn.is_visible():
+                                    btn.click()
+                                    print(f"  ✓ Dismissed modal via '{btn_text}' button")
+                                    dismissed_count += 1
+                                    time.sleep(0.5)
+                                    break
+                            except Exception:
+                                pass
+            except Exception:
+                pass
+
+        # Generic dismiss buttons
+        dismiss_selectors = [
+            'button[aria-label="Close"]',
+            'button[aria-label="Dismiss"]',
+            'button:has-text("Close")',
+            'button:has-text("Dismiss")',
+            'button:has-text("OK")',
+            'button:has-text("Got it")',
+        ]
+
+        for sel in dismiss_selectors:
+            try:
+                btns = page.query_selector_all(sel)
+                for btn in btns:
+                    if btn.is_visible():
+                        btn.click()
+                        print(f"  ✓ Dismissed popup via: {sel}")
+                        dismissed_count += 1
+                        time.sleep(0.3)
+            except Exception:
+                pass
+
+        # Press Escape as fallback
+        try:
+            page.keyboard.press("Escape")
+            print(f"  ✓ Pressed Escape key")
+            time.sleep(0.3)
+        except Exception:
+            pass
+
+        if dismissed_count > 0:
+            print(f"  Total popups dismissed: {dismissed_count}")
+        else:
+            print(f"  No popups found to dismiss")
+
+    except Exception as e:
+        print(f"  Popup dismissal error: {e}")
+
+    return dismissed_count
+
+
 def dump_page_elements(page, label=""):
     """Dump all interactive elements on the page."""
     print(f"\n{'='*80}")
@@ -40,6 +119,35 @@ def dump_page_elements(page, label=""):
         print(f"\n  RAW HTML (first 3000 chars):\n    {html}")
     except Exception as e:
         print(f"\n  RAW HTML: <error: {e}>")
+
+    # Check for modal/popup elements
+    modals = page.evaluate("""() => {
+        const results = [];
+        const selectors = [
+            'div[role="dialog"]', 'div[role="alertdialog"]',
+            '[aria-modal="true"]', 'div.modal', 'div[data-state="open"]'
+        ];
+        selectors.forEach(sel => {
+            document.querySelectorAll(sel).forEach(el => {
+                const rect = el.getBoundingClientRect();
+                if (rect.width > 0 && rect.height > 0) {
+                    results.push({
+                        selector: sel,
+                        visible: true,
+                        width: rect.width,
+                        height: rect.height,
+                        innerText: (el.textContent || '').substring(0, 200).trim()
+                    });
+                }
+            });
+        });
+        return results;
+    }""")
+    if modals:
+        print(f"\n  MODAL/POPUP ELEMENTS ({len(modals)} total):")
+        for m in modals:
+            print(f"    [VISIBLE] selector={m['selector']!r} size={m['width']:.0f}x{m['height']:.0f}")
+            print(f"              text={m['innerText']!r}")
 
     # All buttons
     buttons = page.evaluate("""() => {
@@ -316,6 +424,14 @@ def main():
     print("=" * 80)
     dump_page_elements(page, "After page load")
 
+    # Dismiss any popups after page load
+    print("\n" + "=" * 80)
+    print("  STEP 2: DISMISSING POPUPS")
+    print("=" * 80)
+    dismiss_popups(page)
+    time.sleep(1)
+    dump_page_elements(page, "After dismissing popups")
+
     # Try clicking model selector to see dropdown
     btn = page.query_selector('button[aria-label="Model select"]')
     if btn and btn.is_visible():
@@ -325,6 +441,11 @@ def main():
         dump_page_elements(page, "After clicking model select")
         page.keyboard.press("Escape")
         time.sleep(1)
+
+    # Dismiss popups again before typing (in case new ones appeared)
+    print("\n>>> Dismissing popups before typing prompt...")
+    dismiss_popups(page)
+    time.sleep(0.5)
 
     # Type a simple test prompt (DO NOT submit yet)
     inp = page.query_selector('[contenteditable="true"]')
