@@ -100,6 +100,37 @@ buttons = page.evaluate("""() => {
 for b in buttons:
     print(f"  text={b['text']!r} aria={b['aria']!r}")
 
+# Check for popups/modals
+print("\n=== Checking for popups/modals ===")
+modals = page.evaluate("""() => {
+    const selectors = [
+        'div[role="dialog"]', 'div[role="alertdialog"]',
+        '[aria-modal="true"]', 'div.modal'
+    ];
+    let found = [];
+    selectors.forEach(sel => {
+        document.querySelectorAll(sel).forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                found.push({
+                    selector: sel,
+                    text: (el.textContent || '').substring(0, 100)
+                });
+            }
+        });
+    });
+    return found;
+}""")
+if modals:
+    print(f"  Found {len(modals)} visible modal(s):")
+    for m in modals:
+        print(f"    {m['selector']}: {m['text']!r}")
+    print("  Dismissing popups...")
+    gen._dismiss_popups(page)
+    time.sleep(1)
+else:
+    print("  No modals found")
+
 # Test _select_video_mode
 print("\n=== Testing _select_video_mode ===")
 try:
