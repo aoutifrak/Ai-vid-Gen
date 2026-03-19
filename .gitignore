@@ -57,3 +57,4 @@ docker-compose.override.yml
 *.jpg
 *.png
 !assets/**
+*.lock
