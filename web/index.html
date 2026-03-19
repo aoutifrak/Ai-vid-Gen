@@ -22,6 +22,19 @@
         </div>
       </header>
 
+      <section class="card generate-card">
+        <p class="eyebrow">Quick Start</p>
+        <h2>Generate from Prompt</h2>
+        <p class="subtitle">Describe what you want to see. A new scene will be created and the pipeline will run automatically.</p>
+        <form id="generateForm" class="generate-form">
+          <label>Your Prompt
+            <textarea name="prompt" required placeholder="A cinematic close-up of a lone astronaut floating above Earth at sunrise, with golden light reflecting off the visor..." rows="4"></textarea>
+          </label>
+          <button type="submit" class="btn btn-primary generate-btn">⚡ Generate Video</button>
+        </form>
+        <div id="generateStatus" class="generate-status" hidden></div>
+      </section>
+
       <section class="card status-card">
         <h2>Pipeline Status</h2>
         <div id="pipelineStatus" class="status-grid"></div>

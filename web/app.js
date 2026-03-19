@@ -6,6 +6,8 @@ const jobsListEl = document.getElementById("jobsList");
 const refreshBtn = document.getElementById("refreshBtn");
 const runPipelineBtn = document.getElementById("runPipelineBtn");
 const createSceneForm = document.getElementById("createSceneForm");
+const generateForm = document.getElementById("generateForm");
+const generateStatus = document.getElementById("generateStatus");
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -186,6 +188,37 @@ runPipelineBtn.addEventListener("click", async () => {
 
 refreshBtn.addEventListener("click", () => {
   refreshAll().catch((err) => alert(err.message));
+});
+
+generateForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = new FormData(generateForm);
+  const prompt = (data.get("prompt") || "").trim();
+  if (!prompt) return;
+
+  const btn = generateForm.querySelector(".generate-btn");
+  btn.disabled = true;
+  btn.textContent = "Generating…";
+  generateStatus.hidden = false;
+  generateStatus.className = "generate-status generate-status--pending";
+  generateStatus.textContent = "Creating scene and queuing pipeline job…";
+
+  try {
+    const job = await api("/api/generate", {
+      method: "POST",
+      body: JSON.stringify({ prompt, headless: false }),
+    });
+    generateForm.reset();
+    generateStatus.className = "generate-status generate-status--ok";
+    generateStatus.textContent = `✓ Job queued (${job.job_id}). The pipeline will pick it up shortly.`;
+    await refreshAll();
+  } catch (err) {
+    generateStatus.className = "generate-status generate-status--error";
+    generateStatus.textContent = `✗ ${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "⚡ Generate Video";
+  }
 });
 
 refreshAll().catch((err) => alert(err.message));

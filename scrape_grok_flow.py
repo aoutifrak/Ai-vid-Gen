@@ -249,7 +249,7 @@ def main():
         "--disable-sync",
         "--disable-gpu",
         "--no-sandbox",
-        "--disable-dev-shm-usag-disable-dev-shm-usage",
+        "--disable-dev-shm-usage",
         "--disable-blink-features=AutomationControlled",
         "--disable-automation",
         "--disable-infobars",
@@ -264,7 +264,7 @@ def main():
     import urllib.request
     for i in range(30):
         time.sleep(1)
-        try:bout:blank
+        try:
             resp = urllib.request.urlopen(f"http://127.0.0.1:{CDP_PORT}/json/version", timeout=2)
             if "webSocketDebuggerUrl" in resp.read().decode():
                 print(f"Chrome CDP ready (took {i+1}s)")

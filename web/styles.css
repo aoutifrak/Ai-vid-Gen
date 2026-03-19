@@ -231,6 +231,56 @@ textarea {
   }
 }
 
+/* Generate from Prompt card */
+.generate-card {
+  border: 2px solid var(--teal);
+  background: linear-gradient(135deg, rgba(31, 122, 140, 0.06) 0%, rgba(255, 255, 255, 0.85) 100%);
+}
+
+.generate-form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.generate-form textarea {
+  min-height: 100px;
+  font-size: 1rem;
+}
+
+.generate-btn {
+  font-size: 1rem;
+  padding: 0.65rem 1.4rem;
+}
+
+.generate-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.generate-status {
+  margin-top: 0.5rem;
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.generate-status--pending {
+  background: rgba(31, 122, 140, 0.12);
+  color: var(--teal);
+}
+
+.generate-status--ok {
+  background: rgba(154, 209, 212, 0.3);
+  color: #155f5f;
+}
+
+.generate-status--error {
+  background: rgba(255, 107, 74, 0.15);
+  color: #922;
+}
+
 @media (max-width: 700px) {
   .layout {
     width: min(100%, 95vw);

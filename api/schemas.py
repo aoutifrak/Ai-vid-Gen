@@ -60,6 +60,12 @@ class RegenerateSceneIn(BaseModel):
     profile: Optional[str] = None
 
 
+class PromptToVideoIn(BaseModel):
+    prompt: str
+    headless: bool = False
+    profile: Optional[str] = None
+
+
 class JobOut(BaseModel):
     job_id: str
     job_type: JobType

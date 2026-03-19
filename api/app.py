@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from api.schemas import (
     JobOut,
+    PromptToVideoIn,
     RegenerateSceneIn,
     SceneIn,
     SceneUpdateIn,
@@ -87,6 +88,41 @@ def delete_scene(scene_id: int) -> dict:
     if not deleted:
         raise HTTPException(status_code=404, detail="Scene not found")
     return {"deleted": True, "scene_id": scene_id}
+
+
+@app.post("/api/generate", response_model=JobOut)
+def generate_from_prompt(payload: PromptToVideoIn):
+    """Create a new scene from the given prompt text and immediately queue a pipeline job."""
+    scene_data = {
+        "description": payload.prompt,
+        "narration": "",
+        "negative_prompt": "",
+        "reference_image": "",
+        "continuous_with_previous": False,
+        "animation_instructions": {
+            "main_actions": [],
+            "camera_effects": [],
+            "style": "",
+            "emotion_tone": "",
+        },
+        "audio_guide": {
+            "background_music": "",
+            "sound_effects": "",
+        },
+        "end_frame": "",
+        "scene_duration_seconds": 7,
+    }
+    scene_service.create_scene(scene_data)
+    job = job_store.create_job(
+        "run_pipeline",
+        {
+            "fresh": False,
+            "prompt_path": "prompt.json",
+            "headless": payload.headless,
+            "profile": payload.profile,
+        },
+    )
+    return job
 
 
 @app.get("/api/pipeline/status")
