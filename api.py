@@ -9,27 +9,30 @@ Usage:
     uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 
 Endpoints:
-    GET  /                         Serve the frontend UI
-    GET  /api/prompt               Get current scenes (prompt.json)
-    POST /api/prompt               Replace all scenes
-    POST /api/scenes               Add a new scene
-    GET  /api/scenes/{scene_id}    Get a single scene
-    PUT  /api/scenes/{scene_id}    Update a single scene
-    DELETE /api/scenes/{scene_id}  Delete a scene
-    POST /api/generate             Start full pipeline generation
-    POST /api/generate/{scene_id}  Regenerate / re-render a single scene
-    GET  /api/status               Get current pipeline status
-    GET  /api/clips                List generated video clips
+    GET  /                              Serve the frontend UI
+    GET  /api/prompt                    Get current scenes (prompt.json)
+    POST /api/prompt                    Replace all scenes
+    POST /api/scenes                    Add a new scene
+    GET  /api/scenes/{scene_id}         Get a single scene
+    PUT  /api/scenes/{scene_id}         Update a single scene
+    DELETE /api/scenes/{scene_id}       Delete a scene
+    POST /api/generate                  Start full pipeline generation
+    POST /api/generate/{scene_id}       Regenerate / re-render a single scene
+    GET  /api/status                    Get current pipeline status
+    GET  /api/video/final               Stream the generated final video (temp)
+    GET  /api/video/scene/{scene_id}    Stream a scene's generated clip
+    POST /api/save                      Save (keep) the final video permanently
 """
 
 import json
 import logging
+import shutil
 import threading
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -44,6 +47,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent
 PROMPT_FILE = PROJECT_ROOT / "prompt.json"
 STATIC_DIR = PROJECT_ROOT / "static"
 CLIPS_DIR = PROJECT_ROOT / "data" / "temp_clips"
+OUTPUT_DIR = PROJECT_ROOT / "output"
+# Temporary merged video (auto-deleted if user doesn't save)
+TEMP_FINAL_VIDEO = OUTPUT_DIR / "temp_final_video.mp4"
+# Permanent saved video
+SAVED_FINAL_VIDEO = OUTPUT_DIR / "final_video.mp4"
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------------------------------------------------------------
 # Models
@@ -101,8 +111,11 @@ _state: Dict[str, Any] = {
     "error": None,
     "started_at": None,
     "finished_at": None,
-    # Per-scene generation status keyed by scene_id
+    # Per-scene generation status keyed by str(scene_id)
     "scenes": {},
+    # Final video paths
+    "final_video_ready": False,   # temp merged video exists
+    "final_video_saved": False,   # user has saved the final video permanently
 }
 _state_lock = threading.Lock()
 _pipeline_thread: Optional[threading.Thread] = None
@@ -128,8 +141,29 @@ def _set_scene_status(scene_id: int, status: str, clip_path: str = ""):
         _state["scenes"][str(scene_id)] = {
             "status": status,
             "clip_path": clip_path,
+            "has_video": bool(clip_path and Path(clip_path).exists()),
             "updated_at": time.strftime("%H:%M:%S"),
         }
+
+
+def _delete_all_clips():
+    """Delete all generated scene clips from the temp clips directory."""
+    deleted = 0
+    for mp4 in CLIPS_DIR.glob("**/*.mp4"):
+        try:
+            mp4.unlink()
+            deleted += 1
+        except Exception as e:
+            logger.warning("Could not delete clip %s: %s", mp4, e)
+    # Also clean up metadata and frames
+    for pattern in ("**/*.json", "**/*.jpg", "**/*.png"):
+        for f in CLIPS_DIR.glob(pattern):
+            try:
+                f.unlink()
+            except Exception:
+                pass
+    if deleted:
+        _log(f"🗑️  Deleted {deleted} scene clip(s) after merging")
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +196,7 @@ def _next_scene_id(scenes: List[dict]) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Pipeline runner
+# Pipeline runners
 # ---------------------------------------------------------------------------
 
 
@@ -177,12 +211,17 @@ def _run_full_pipeline(request: GenerateRequest):
         from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
         from pipeline.clip_manager import ClipManager, ClipRecord
         from pipeline.video_merger import merge_clips
-        from pipeline.resume_manager import ResumeManager
         from pipeline.account_manager import AccountManager
 
         config = get_config()
         _log("Pipeline starting…")
-        _set_state(status="running", started_at=time.strftime("%Y-%m-%dT%H:%M:%S"), error=None)
+        _set_state(
+            status="running",
+            started_at=time.strftime("%Y-%m-%dT%H:%M:%S"),
+            error=None,
+            final_video_ready=False,
+            final_video_saved=False,
+        )
 
         if not check_ffmpeg():
             raise RuntimeError("ffmpeg/ffprobe not found")
@@ -276,7 +315,7 @@ def _run_full_pipeline(request: GenerateRequest):
                     record.summary = previous_summary
                     clip_mgr.register_clip(record)
 
-                    _set_scene_status(scene.scene_id, "done", str(clip_path))
+                    _set_scene_status(scene.scene_id, "done", record.video_path)
                     with _state_lock:
                         _state["completed_clips"] += 1
                     _log(f"✅ Scene {scene.scene_id} done in {result.generation_time:.0f}s")
@@ -291,14 +330,17 @@ def _run_full_pipeline(request: GenerateRequest):
 
         generator.stop_browser()
 
-        # Merge
-        _log("Merging clips…")
+        # Merge all clips into a temp final video
+        _log("Merging clips into final video…")
         clip_paths = clip_mgr.get_all_completed_paths()
         if clip_paths:
-            output_path = PROJECT_ROOT / config.get("output_path", "output/final_video.mp4")
-            merged = merge_clips(clip_paths=clip_paths, output_path=output_path)
+            TEMP_FINAL_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+            merged = merge_clips(clip_paths=clip_paths, output_path=TEMP_FINAL_VIDEO)
             if merged:
-                _log(f"🎬 Final video: {merged}")
+                _log(f"🎬 Final video ready — click Save to keep it")
+                _set_state(final_video_ready=True)
+                # Delete all intermediate clips now that we have the merged video
+                _delete_all_clips()
             else:
                 _log("Merge failed", "error")
         else:
@@ -401,7 +443,7 @@ def _run_single_scene(scene_id: int, request: GenerateRequest):
                 record.summary = result.summary or f"Scene {scene_id}"
                 clip_mgr.register_clip(record)
 
-                _set_scene_status(scene_id, "done", str(clip_path))
+                _set_scene_status(scene_id, "done", record.video_path)
                 _log(f"✅ Scene {scene_id} regenerated in {result.generation_time:.0f}s")
             else:
                 record.status = "failed"
@@ -438,6 +480,66 @@ async def serve_ui():
     if not index.exists():
         return JSONResponse({"error": "Frontend not found"}, status_code=404)
     return FileResponse(str(index))
+
+
+# ── Video streaming ───────────────────────────────────────────────────────────
+
+@app.get("/api/video/final")
+async def serve_final_video():
+    """Stream the generated final video (temp or saved)."""
+    # Prefer the permanently saved version if it exists
+    for candidate in (SAVED_FINAL_VIDEO, TEMP_FINAL_VIDEO):
+        if candidate.exists() and candidate.stat().st_size > 0:
+            return FileResponse(
+                str(candidate),
+                media_type="video/mp4",
+                headers={"Accept-Ranges": "bytes"},
+            )
+    raise HTTPException(status_code=404, detail="Final video not yet generated")
+
+
+@app.get("/api/video/scene/{scene_id}")
+async def serve_scene_video(scene_id: int):
+    """Stream the clip video for a specific scene."""
+    with _state_lock:
+        scene_info = _state["scenes"].get(str(scene_id), {})
+    clip_path_str = scene_info.get("clip_path", "")
+    if clip_path_str:
+        clip_path = Path(clip_path_str)
+        if clip_path.exists() and clip_path.stat().st_size > 0:
+            return FileResponse(
+                str(clip_path),
+                media_type="video/mp4",
+                headers={"Accept-Ranges": "bytes"},
+            )
+    raise HTTPException(status_code=404, detail=f"No video available for scene {scene_id}")
+
+
+# ── Save final video ──────────────────────────────────────────────────────────
+
+@app.post("/api/save")
+async def save_final_video():
+    """
+    Save the final video permanently.
+
+    Copies the temp merged video to the permanent output path and marks it saved.
+    """
+    if not TEMP_FINAL_VIDEO.exists() or TEMP_FINAL_VIDEO.stat().st_size == 0:
+        # Check if already saved
+        if SAVED_FINAL_VIDEO.exists() and SAVED_FINAL_VIDEO.stat().st_size > 0:
+            return {"saved": True, "path": str(SAVED_FINAL_VIDEO.relative_to(PROJECT_ROOT))}
+        raise HTTPException(status_code=404, detail="No final video ready to save")
+
+    SAVED_FINAL_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(str(TEMP_FINAL_VIDEO), str(SAVED_FINAL_VIDEO))
+    # Remove temp copy
+    try:
+        TEMP_FINAL_VIDEO.unlink()
+    except Exception:
+        pass
+    _set_state(final_video_saved=True, final_video_ready=True)
+    _log(f"💾 Final video saved to {SAVED_FINAL_VIDEO.relative_to(PROJECT_ROOT)}")
+    return {"saved": True, "path": str(SAVED_FINAL_VIDEO.relative_to(PROJECT_ROOT))}
 
 
 # ── Prompt / scenes ───────────────────────────────────────────────────────────
@@ -516,7 +618,7 @@ async def generate_all(body: GenerateRequest = GenerateRequest()):
         if _state["status"] == "running":
             return JSONResponse({"error": "Pipeline is already running"}, status_code=409)
 
-    _set_state(log=[], scenes={})
+    _set_state(log=[], scenes={}, final_video_ready=False)
     _pipeline_thread = threading.Thread(
         target=_run_full_pipeline, args=(body,), daemon=True
     )
@@ -549,25 +651,20 @@ async def generate_scene(scene_id: int, body: GenerateRequest = GenerateRequest(
 async def get_status():
     """Return the current pipeline state."""
     with _state_lock:
-        return dict(_state)
-
-
-# ── Clips ─────────────────────────────────────────────────────────────────────
-
-@app.get("/api/clips")
-async def list_clips():
-    """List generated video clips."""
-    clips_dir = PROJECT_ROOT / "data" / "temp_clips"
-    clips_dir.mkdir(parents=True, exist_ok=True)
-    clips = []
-    for p in sorted(clips_dir.glob("**/*.mp4")):
-        clips.append({
-            "name": p.name,
-            "path": str(p.relative_to(PROJECT_ROOT)),
-            "size_mb": round(p.stat().st_size / 1024 / 1024, 2),
-            "modified": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(p.stat().st_mtime)),
-        })
-    return {"clips": clips}
+        st = dict(_state)
+    # Augment with live file existence checks
+    st["final_video_ready"] = (
+        (TEMP_FINAL_VIDEO.exists() and TEMP_FINAL_VIDEO.stat().st_size > 0)
+        or (SAVED_FINAL_VIDEO.exists() and SAVED_FINAL_VIDEO.stat().st_size > 0)
+    )
+    st["final_video_saved"] = (
+        SAVED_FINAL_VIDEO.exists() and SAVED_FINAL_VIDEO.stat().st_size > 0
+    )
+    # Update per-scene has_video flags based on current file system
+    for sid_str, info in st["scenes"].items():
+        cp = info.get("clip_path", "")
+        info["has_video"] = bool(cp and Path(cp).exists() and Path(cp).stat().st_size > 0)
+    return st
 
 
 # ---------------------------------------------------------------------------
