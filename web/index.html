@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Video Pipeline Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/web/styles.css" />
+  </head>
+  <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <main class="layout">
+      <header class="hero card">
+        <p class="eyebrow">Pipeline Control</p>
+        <h1>AI Video Pipeline Studio</h1>
+        <p class="subtitle">Create scenes, edit prompts, regenerate continuity chains, and run the full pipeline as queued jobs.</p>
+        <div class="hero-actions">
+          <button id="runPipelineBtn" class="btn btn-primary">Run Pipeline</button>
+          <button id="refreshBtn" class="btn btn-ghost">Refresh</button>
+        </div>
+      </header>
+
+      <section class="card status-card">
+        <h2>Pipeline Status</h2>
+        <div id="pipelineStatus" class="status-grid"></div>
+      </section>
+
+      <section class="card">
+        <h2>Create Scene</h2>
+        <form id="createSceneForm" class="scene-form">
+          <label>Description
+            <textarea name="description" required placeholder="Describe the scene..."></textarea>
+          </label>
+          <label>Narration
+            <textarea name="narration" placeholder="Optional narration"></textarea>
+          </label>
+          <div class="inline-fields">
+            <label>Duration (sec)
+              <input type="number" name="scene_duration_seconds" value="7" min="1" max="60" />
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" name="continuous_with_previous" />
+              <span>Continuous with previous scene</span>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Scene</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h2>Scenes</h2>
+          <span id="sceneCount"></span>
+        </div>
+        <div id="sceneList" class="scene-list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Jobs</h2>
+        <div id="jobsList" class="jobs-list"></div>
+      </section>
+    </main>
+
+    <template id="sceneTemplate">
+      <article class="scene-item">
+        <div class="scene-header">
+          <h3></h3>
+          <span class="continuity-tag"></span>
+        </div>
+        <label>Description
+          <textarea data-field="description"></textarea>
+        </label>
+        <label>Narration
+          <textarea data-field="narration"></textarea>
+        </label>
+        <div class="inline-fields">
+          <label>Duration (sec)
+            <input type="number" data-field="scene_duration_seconds" min="1" max="60" />
+          </label>
+          <label class="checkbox-row">
+            <input type="checkbox" data-field="continuous_with_previous" />
+            <span>Continuous with previous</span>
+          </label>
+        </div>
+        <div class="scene-actions">
+          <button class="btn btn-secondary save-btn">Save</button>
+          <button class="btn btn-accent regen-btn">Regenerate</button>
+          <button class="btn btn-danger delete-btn">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <script src="/web/app.js" defer></script>
+  </body>
+</html>
