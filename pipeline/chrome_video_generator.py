@@ -569,6 +569,9 @@ class ChromeVideoGenerator:
                 if self._needs_login(page):
                     return {"success": False, "error": "Not logged in — run: python main.py --auth"}
 
+                # Dismiss any popups/modals before interacting with the page
+                self._dismiss_popups(page)
+
                 self._select_video_mode(page)
 
                 if valid_frames:
@@ -648,6 +651,78 @@ class ChromeVideoGenerator:
             return True
         inp = page.query_selector('[contenteditable="true"].tiptap, .ProseMirror[contenteditable]')
         return inp is None
+
+    # ── Popup dismissal ──────────────────────────────────────────────
+
+    def _dismiss_popups(self, page):
+        """Dismiss any overlays, modals, or upgrade prompts on Grok /imagine page.
+
+        Inspired by ChatGPT client popup handling.
+        """
+        try:
+            # 1. Check for common modal/dialog overlays
+            for modal_sel in [
+                'div[role="dialog"]',
+                'div[role="alertdialog"]',
+                'div[data-state="open"]',
+                '[aria-modal="true"]',
+            ]:
+                try:
+                    modal = page.query_selector(modal_sel)
+                    if modal and modal.is_visible():
+                        logger.info("Found visible modal/dialog: %s", modal_sel)
+                        # Try clicking common dismiss buttons inside the modal
+                        for btn_text in ['Close', 'OK', 'Got it', 'Dismiss', 'Cancel', 'No thanks', 'Maybe later', 'Continue', 'Skip']:
+                            try:
+                                btn = modal.query_selector(f'button:has-text("{btn_text}")')
+                                if btn and btn.is_visible():
+                                    btn.click()
+                                    time.sleep(1)
+                                    logger.info("Dismissed modal via '%s' button", btn_text)
+                                    return
+                            except Exception:
+                                pass
+                        # Try pressing Escape key
+                        try:
+                            page.keyboard.press("Escape")
+                            time.sleep(1)
+                            logger.info("Dismissed modal via Escape key")
+                            return
+                        except Exception:
+                            pass
+                        # Try removing the modal via JS as last resort
+                        try:
+                            page.evaluate(f'document.querySelector("{modal_sel}")?.remove()')
+                            time.sleep(0.5)
+                            logger.info("Removed modal overlay via JS: %s", modal_sel)
+                            return
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
+
+            # 2. Generic dismiss buttons (outside modals)
+            dismiss_sels = [
+                'button[aria-label="Close"]',
+                'button[aria-label="Dismiss"]',
+                '[data-testid="close-button"]',
+                'button:has-text("No thanks")',
+                'button:has-text("Maybe later")',
+                'button:has-text("Dismiss")',
+                'button:has-text("Got it")',
+            ]
+            for sel in dismiss_sels:
+                try:
+                    btns = page.query_selector_all(sel)
+                    for btn in btns:
+                        if btn.is_visible():
+                            btn.click()
+                            time.sleep(0.5)
+                            logger.debug("Dismissed popup via: %s", sel)
+                except Exception:
+                    pass
+        except Exception as e:
+            logger.debug("Error in _dismiss_popups: %s", e)
 
     # ── Video mode selection ─────────────────────────────────────────
 
