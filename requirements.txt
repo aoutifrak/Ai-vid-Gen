@@ -2,6 +2,11 @@
 # Core
 python-dotenv
 
+# API server (frontend + REST endpoints)
+fastapi
+uvicorn[standard]
+
+
 # Browser automation (Chrome + Playwright)
 playwright
 
