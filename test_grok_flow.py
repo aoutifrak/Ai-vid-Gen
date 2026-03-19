@@ -108,17 +108,33 @@ try:
 except Exception as e:
     print(f"ERROR in _select_video_mode: {e}")
 
+# Dismiss any popups blocking prompt interaction
+print("\n=== Dismissing popups before prompt input ===")
+gen._dismiss_imagine_popups(page)
+time.sleep(0.5)
+gen._dismiss_imagine_popups(page)
+time.sleep(0.5)
+
 # Type and submit
 print("\n=== Typing and submitting prompt ===")
-inp = page.query_selector('[contenteditable="true"]')
+# Use specific Grok editor selectors first, fall back to generic contenteditable
+inp = page.query_selector('[contenteditable="true"].tiptap')
+if not inp or not inp.is_visible():
+    inp = page.query_selector('.ProseMirror[contenteditable]')
+if not inp or not inp.is_visible():
+    inp = page.query_selector('[contenteditable="true"]')
 if not inp:
     print("ERROR: No prompt input found!")
     gen.stop_browser()
     chrome_proc.terminate()
     sys.exit(1)
 
-inp.evaluate("el => { el.focus(); }")
+inp.evaluate("el => { el.scrollIntoView({block:'center'}); el.focus(); }")
 time.sleep(0.3)
+page.keyboard.press("Control+a")
+time.sleep(0.1)
+page.keyboard.press("Backspace")
+time.sleep(0.2)
 page.keyboard.type("A beautiful sunset over mountains", delay=8)
 time.sleep(0.5)
 submit = page.query_selector('button[aria-label="Submit"]')

@@ -29,42 +29,45 @@ def dismiss_popups(page):
         'button[aria-label="Dismiss"]',
         'button[aria-label="Not now"]',
         'button[aria-label="No thanks"]',
+        '[role="dialog"] button[aria-label*="close" i]',
         'button:has-text("Close")',
         'button:has-text("Dismiss")',
         'button:has-text("Not now")',
         'button:has-text("No thanks")',
         'button:has-text("Skip")',
-        '[role="dialog"] button[aria-label*="close" i]',
+        'button:has-text("Got it")',
+        'button:has-text("OK")',
+        'button:has-text("Accept")',
+        'button:has-text("Continue")',
+        '[role="dialog"] button',
+        '[data-testid*="close"]',
+        '[data-testid*="dismiss"]',
     ]:
         try:
             btn = page.query_selector(sel)
             if btn and btn.is_visible() and btn.is_enabled():
                 btn.click()
                 dismissed = True
-                time.sleep(0.2)
+                time.sleep(0.3)
         except Exception:
             continue
 
+    # JS sweep: click any visible close/dismiss-like button not caught above
     try:
         clicked = page.evaluate("""() => {
-            const candidates = [];
-            const allow = ['close', 'dismiss', 'not now', 'no thanks', 'skip', 'later'];
-            document.querySelectorAll('button, [role="button"], [aria-label]').forEach(el => {
-                const aria = (el.getAttribute('aria-label') || '').trim().toLowerCase();
-                const txt = (el.textContent || '').trim().toLowerCase();
-                const hay = `${aria} ${txt}`;
-                if (!hay) return;
-                if (!allow.some(k => hay.includes(k))) return;
-                const r = el.getBoundingClientRect();
-                if (r.width <= 0 || r.height <= 0) return;
-                candidates.push(el);
-            });
+            const allow = ['close', 'dismiss', 'not now', 'no thanks', 'skip', 'later',
+                           'got it', 'ok', 'accept', 'continue'];
+            const nodes = document.querySelectorAll('button, [role="button"], [aria-label]');
             let count = 0;
-            for (const el of candidates) {
-                try {
-                    el.click();
-                    count += 1;
-                } catch (_) {}
+            for (const el of nodes) {
+                const aria = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                const txt  = (el.textContent || '').trim().toLowerCase();
+                const hay  = `${aria} ${txt}`;
+                if (!hay) continue;
+                if (!allow.some(k => hay.includes(k))) continue;
+                const r = el.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                try { el.click(); count += 1; } catch (_) {}
             }
             return count;
         }""")
@@ -73,12 +76,12 @@ def dismiss_popups(page):
     except Exception:
         pass
 
-    if dismissed:
-        try:
-            page.keyboard.press("Escape")
-            time.sleep(0.2)
-        except Exception:
-            pass
+    # Also press Escape for any remaining overlay
+    try:
+        page.keyboard.press("Escape")
+        time.sleep(0.2)
+    except Exception:
+        pass
 
     return dismissed
 
@@ -260,6 +263,28 @@ def dump_page_elements(page, label=""):
             vis = "✓" if r['visible'] else "✗"
             print(f"    [{vis}] <{r['tag']}> text={r['text']!r} class={r['className']!r}")
 
+    # Modals / dialogs (helpful for debugging popup blocking)
+    modals = page.evaluate("""() => {
+        const results = [];
+        document.querySelectorAll('[role="dialog"], [role="alertdialog"], .modal, [class*="modal"], [class*="dialog"], [class*="popup"], [class*="overlay"]').forEach(el => {
+            const rect = el.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            results.push({
+                tag: el.tagName,
+                role: el.getAttribute('role') || '',
+                className: (el.className || '').toString().substring(0, 100),
+                text: (el.textContent || '').trim().substring(0, 150),
+                ariaLabel: el.getAttribute('aria-label') || '',
+            });
+        });
+        return results;
+    }""")
+    if modals:
+        print(f"\n  MODALS/DIALOGS ({len(modals)} total — may block interaction):")
+        for m in modals:
+            print(f"    <{m['tag']}> role={m['role']!r} class={m['className']!r}")
+            print(f"      aria={m['ariaLabel']!r} text={m['text']!r}")
+
     print(f"\n{'='*80}\n")
 
 
@@ -393,12 +418,26 @@ def main():
         time.sleep(1)
 
     # Type a simple test prompt (DO NOT submit yet)
-    dismiss_popups(page)
-    inp = page.query_selector('[contenteditable="true"]')
+    # Dismiss any popups that may have appeared before trying to type
+    for _ in range(3):
+        dismiss_popups(page)
+        time.sleep(0.5)
+
+    # Use specific Grok editor selectors first, fall back to generic contenteditable
+    inp = page.query_selector('[contenteditable="true"].tiptap')
+    if not inp or not inp.is_visible():
+        inp = page.query_selector('.ProseMirror[contenteditable]')
+    if not inp or not inp.is_visible():
+        inp = page.query_selector('[contenteditable="true"]')
+
     if inp:
         print("\n>>> Typing test prompt...")
-        inp.evaluate("el => { el.focus(); }")
+        inp.evaluate("el => { el.scrollIntoView({block:'center'}); el.focus(); }")
         time.sleep(0.3)
+        page.keyboard.press("Control+a")
+        time.sleep(0.1)
+        page.keyboard.press("Backspace")
+        time.sleep(0.2)
         page.keyboard.type("A cat walking on the moon", delay=10)
         time.sleep(1)
         dump_page_elements(page, "After typing prompt (before submit)")
