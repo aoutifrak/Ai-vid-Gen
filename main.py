@@ -30,6 +30,7 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.chrome_video_generator import ChromeVideoGenerator
+from pipeline.grok_api_client import GrokAPIClient
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
@@ -51,6 +52,11 @@ def parse_args():
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="Chrome profile name")
+    parser.add_argument(
+        "--use-api",
+        action="store_true",
+        help="Use Grok API with requests instead of browser automation (faster, more reliable)",
+    )
     return parser.parse_args()
 
 
@@ -158,31 +164,55 @@ def main():
     progress = ProgressTracker(schedule.total_clips, logging.getLogger("pipeline.progress"))
 
     # ── Generator ────────────────────────────────────────────────────
-    generator = ChromeVideoGenerator(
-        profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-        headless=args.headless or config.get("chrome_headless", False),
-        grok_url=config.get("grok_url", "https://grok.com"),
-        timeout=config.get("generation_timeout", 300),
-        max_retries=config.get("max_retries", 3),
-        download_dir=str(CLIPS_DIR),
-        cdp_host=config.get("cdp_host", "127.0.0.1"),
-        cdp_port=config.get("cdp_port", 9222),
-        docker_chrome=config.get("docker_chrome", False),
-    )
+    # Choose between API client (faster, more reliable) or browser automation
+    use_api_mode = args.use_api or config.get("use_api", False)
+
+    if use_api_mode:
+        logger.info("Using GrokAPIClient (requests-based) for video generation")
+        generator = GrokAPIClient(
+            grok_url=config.get("grok_url", "https://grok.com"),
+            api_base=config.get("grok_api_base", "https://api.grok.com"),
+            timeout=config.get("generation_timeout", 300),
+            max_retries=config.get("max_retries", 3),
+            download_dir=str(CLIPS_DIR),
+            poll_interval=config.get("poll_interval", 5),
+        )
+        # Apply cookies from current account
+        current_account = account_mgr.get_current_account()
+        if current_account and current_account.cookies:
+            generator.update_cookies(current_account.cookies)
+            logger.info("Using saved Grok account: %s", current_account.name)
+        else:
+            logger.warning("No saved Grok accounts found; API requests may fail without authentication")
+    else:
+        logger.info("Using ChromeVideoGenerator (browser automation) for video generation")
+        generator = ChromeVideoGenerator(
+            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+            headless=args.headless or config.get("chrome_headless", False),
+            grok_url=config.get("grok_url", "https://grok.com"),
+            timeout=config.get("generation_timeout", 300),
+            max_retries=config.get("max_retries", 3),
+            download_dir=str(CLIPS_DIR),
+            cdp_host=config.get("cdp_host", "127.0.0.1"),
+            cdp_port=config.get("cdp_port", 9222),
+            docker_chrome=config.get("docker_chrome", False),
+        )
 
     # ── Generate ─────────────────────────────────────────────────────
     try:
-        generator.start_browser()
+        # Start browser if using browser mode
+        if not use_api_mode:
+            generator.start_browser()
 
         current_account = account_mgr.get_current_account()
-        if current_account and current_account.cookies:
+        if not use_api_mode and current_account and current_account.cookies:
             if generator.apply_account_cookies(current_account.cookies):
                 logger.info("Using saved Grok account: %s", current_account.name)
             else:
                 logger.warning("Failed to apply cookies for account '%s'", current_account.name)
-        elif account_mgr.account_count() > 0:
+        elif not use_api_mode and account_mgr.account_count() > 0:
             logger.warning("Accounts exist but current account has no cookies")
-        else:
+        elif not use_api_mode:
             logger.info("No saved Grok accounts found; using profile session auth")
 
         previous_summary = ""
@@ -311,10 +341,16 @@ def main():
                         clip_log.warning("Rotation selected no valid account")
                         break
 
-                    applied = generator.apply_account_cookies(next_account.cookies)
-                    if not applied:
-                        clip_log.warning("Failed applying rotated account '%s'", next_account.name)
-                        break
+                    # Apply cookies based on generator type
+                    if use_api_mode:
+                        generator.update_cookies(next_account.cookies)
+                        applied = True
+                        clip_log.info("Updated API client cookies for account '%s'", next_account.name)
+                    else:
+                        applied = generator.apply_account_cookies(next_account.cookies)
+                        if not applied:
+                            clip_log.warning("Failed applying rotated account '%s'", next_account.name)
+                            break
 
                     clip_log.info("Rotated to account '%s' and retrying %s", next_account.name, clip_id)
 
@@ -356,15 +392,18 @@ def main():
     except KeyboardInterrupt:
         logger.warning("Pipeline interrupted by user")
         resume_mgr.mark_paused("Interrupted by user")
-        generator.stop_browser()
+        if not use_api_mode:
+            generator.stop_browser()
         sys.exit(0)
     except Exception as e:
         logger.exception("Pipeline error: %s", e)
         resume_mgr.mark_paused(str(e))
-        generator.stop_browser()
+        if not use_api_mode:
+            generator.stop_browser()
         sys.exit(1)
 
-    generator.stop_browser()
+    if not use_api_mode:
+        generator.stop_browser()
 
     # ── Merge ────────────────────────────────────────────────────────
     logger.info("All clips generated — merging...")
