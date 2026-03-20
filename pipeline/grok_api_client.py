@@ -12,10 +12,13 @@ import json
 import logging
 import requests
 from pathlib import Path
-from typing import Optional, List
+from typing import Optional, List, Callable
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
+
+# Type alias for progress callback
+ProgressCallback = Optional[Callable[[str, float], None]]
 
 
 @dataclass
@@ -49,6 +52,7 @@ class GrokAPIClient:
         max_retries: int = 3,
         download_dir: str = "",
         poll_interval: int = 5,
+        enable_request_logging: bool = False,
     ):
         """
         Initialize the Grok API client.
@@ -61,12 +65,14 @@ class GrokAPIClient:
             max_retries: Maximum number of retry attempts
             download_dir: Directory to save generated videos
             poll_interval: Seconds to wait between status checks
+            enable_request_logging: Enable detailed HTTP request/response logging
         """
         self.grok_url = grok_url
         self.api_base = api_base
         self.timeout = timeout
         self.max_retries = max_retries
         self.poll_interval = poll_interval
+        self.enable_request_logging = enable_request_logging
 
         # Setup download directory
         from pipeline.config import PROJECT_ROOT
@@ -75,6 +81,16 @@ class GrokAPIClient:
 
         # Create requests session with cookies
         self.session = requests.Session()
+
+        # Enable connection pooling for better performance
+        adapter = requests.adapters.HTTPAdapter(
+            pool_connections=10,
+            pool_maxsize=20,
+            max_retries=0  # We handle retries manually
+        )
+        self.session.mount('http://', adapter)
+        self.session.mount('https://', adapter)
+
         self._apply_cookies(cookies or [])
 
         # Set default headers
@@ -100,6 +116,26 @@ class GrokAPIClient:
             )
         logger.debug("Applied %d cookies to session", len(cookies))
 
+    def _log_request(self, method: str, url: str, **kwargs):
+        """Log HTTP request details if logging is enabled."""
+        if self.enable_request_logging:
+            logger.info("HTTP Request: %s %s", method, url)
+            if "json" in kwargs:
+                logger.debug("Request payload: %s", json.dumps(kwargs["json"], indent=2)[:500])
+            if "headers" in kwargs:
+                logger.debug("Request headers: %s", kwargs["headers"])
+
+    def _log_response(self, response: requests.Response):
+        """Log HTTP response details if logging is enabled."""
+        if self.enable_request_logging:
+            logger.info("HTTP Response: %d %s", response.status_code, response.url)
+            logger.debug("Response headers: %s", dict(response.headers))
+            try:
+                if response.headers.get("content-type", "").startswith("application/json"):
+                    logger.debug("Response body: %s", response.text[:500])
+            except:
+                pass
+
     def update_cookies(self, cookies: List[dict]) -> None:
         """Update session cookies (e.g., after account rotation)."""
         self.session.cookies.clear()
@@ -113,6 +149,7 @@ class GrokAPIClient:
         reference_frames: Optional[List[str]] = None,
         clip_duration: Optional[float] = None,
         retry_count: int = 0,
+        progress_callback: ProgressCallback = None,
     ) -> GenerationResult:
         """
         Generate a video clip using the Grok API.
@@ -123,6 +160,8 @@ class GrokAPIClient:
             reference_frames: Optional list of reference frame paths for continuity
             clip_duration: Desired duration in seconds (if supported)
             retry_count: Current retry attempt number
+            progress_callback: Optional callback function(status: str, progress: float)
+                             called during generation to report progress
 
         Returns:
             GenerationResult with success status, video path, and metadata
@@ -133,8 +172,17 @@ class GrokAPIClient:
         logger.info("Generating clip via API: prompt='%s' (len=%d chars)",
                    prompt_text[:60], len(prompt_text))
 
+        def report_progress(status: str, progress: float):
+            """Helper to report progress if callback is provided."""
+            if progress_callback:
+                try:
+                    progress_callback(status, progress)
+                except Exception as e:
+                    logger.warning("Progress callback failed: %s", e)
+
         try:
             # Step 1: Submit generation request
+            report_progress("Submitting generation request", 0.1)
             job_id = self._submit_generation(prompt_text, reference_frames, clip_duration)
             if not job_id:
                 return GenerationResult(
@@ -144,9 +192,10 @@ class GrokAPIClient:
                 )
 
             logger.info("Generation job submitted: job_id=%s", job_id)
+            report_progress("Request submitted, waiting for completion", 0.2)
 
             # Step 2: Poll for completion
-            video_url = self._poll_for_completion(job_id, start_time)
+            video_url = self._poll_for_completion(job_id, start_time, progress_callback)
             if not video_url:
                 return GenerationResult(
                     success=False,
@@ -155,6 +204,7 @@ class GrokAPIClient:
                 )
 
             logger.info("Video ready: %s", video_url[:100])
+            report_progress("Video ready, downloading", 0.9)
 
             # Step 3: Download video
             if not self._download_video(video_url, output_path):
@@ -166,6 +216,7 @@ class GrokAPIClient:
 
             generation_time = time.time() - start_time
             logger.info("✅ Clip generated in %.1fs: %s", generation_time, output_path.name)
+            report_progress("Complete", 1.0)
 
             return GenerationResult(
                 success=True,
@@ -254,11 +305,15 @@ class GrokAPIClient:
         for endpoint in endpoints:
             try:
                 logger.debug("Trying endpoint: %s", endpoint)
+                self._log_request("POST", endpoint, json=payload)
+
                 response = self.session.post(
                     endpoint,
                     json=payload,
                     timeout=30,
                 )
+
+                self._log_response(response)
 
                 if response.status_code == 404:
                     # Try next endpoint
@@ -296,13 +351,19 @@ class GrokAPIClient:
 
         return encoded
 
-    def _poll_for_completion(self, job_id: str, start_time: float) -> Optional[str]:
+    def _poll_for_completion(
+        self,
+        job_id: str,
+        start_time: float,
+        progress_callback: ProgressCallback = None,
+    ) -> Optional[str]:
         """
         Poll the Grok API for job completion and return video URL.
 
         Args:
             job_id: The generation job ID
             start_time: When generation started (for timeout calculation)
+            progress_callback: Optional callback for progress updates
 
         Returns:
             Video URL if completed, None if timeout or error
@@ -332,6 +393,7 @@ class GrokAPIClient:
 
         logger.info("Polling for completion (endpoint: %s)", working_endpoint)
 
+        poll_count = 0
         while time.time() - start_time < self.timeout:
             try:
                 response = self.session.get(working_endpoint, timeout=10)
@@ -341,6 +403,13 @@ class GrokAPIClient:
                 status = data.get("status", "").lower()
 
                 logger.debug("Job status: %s", status)
+
+                # Report progress (estimate based on elapsed time)
+                if progress_callback:
+                    elapsed = time.time() - start_time
+                    # Progress from 0.2 to 0.9 based on time elapsed
+                    progress = min(0.2 + (elapsed / self.timeout) * 0.7, 0.9)
+                    progress_callback(f"Generating video ({status})", progress)
 
                 # Check for completion
                 if status in ("completed", "done", "success", "finished"):
@@ -365,6 +434,7 @@ class GrokAPIClient:
                     return None
 
                 # Still processing, wait and retry
+                poll_count += 1
                 time.sleep(self.poll_interval)
 
             except requests.exceptions.RequestException as e:
