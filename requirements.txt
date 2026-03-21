@@ -5,7 +5,6 @@ python-dotenv
 # Browser automation (Chrome + Playwright)
 playwright
 
-Generating
 # Video processing
 ffmpeg-python
 opencv-python
