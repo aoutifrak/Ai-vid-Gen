@@ -13,6 +13,7 @@ This script:
 
 import json
 import sys
+import time
 from pathlib import Path
 
 # Add project root to path
@@ -48,17 +49,70 @@ def main():
         print("MANUAL STEP REQUIRED")
         print("=" * 60)
         print()
-        print("The browser is now open at Grok.")
-        print()
         print("Options:")
-        print("  1. Log in manually using email/password")
-        print("  2. Paste a verification link in the browser")
-        print("  3. Use any other login method")
+        print("  1. Log in manually in the browser")
+        print("  2. Paste a verification link here")
         print()
-        print("After you are logged in and can see the main Grok page,")
-        print("come back here and press Enter.")
-        print()
-        input(">>> Press Enter when you are logged in... ")
+        choice = input("Enter choice (1 or 2), or paste verification link: ").strip()
+
+        if choice.startswith("http"):
+            # User pasted a verification link
+            print()
+            print(f"[*] Opening verification link...")
+            generator._page.goto(choice, wait_until="domcontentloaded", timeout=60000)
+
+            print("[*] Waiting for login to complete...")
+            for i in range(15):
+                time.sleep(2)
+                # Check if logged in by visiting /imagine
+                try:
+                    generator._page.goto("https://grok.com/imagine", wait_until="domcontentloaded", timeout=45000)
+                    time.sleep(1)
+                    editable = generator._page.query_selector('[contenteditable="true"]')
+                    if editable and editable.is_visible():
+                        print(f"    Login completed after {(i+1)*2}s")
+                        break
+                except Exception:
+                    pass
+            else:
+                print("    Login may not have completed automatically")
+                input(">>> Press Enter when you are logged in... ")
+        elif choice == "2":
+            print()
+            link = input("Paste verification link: ").strip()
+            if link:
+                print(f"[*] Opening verification link...")
+                generator._page.goto(link, wait_until="domcontentloaded", timeout=60000)
+
+                print("[*] Waiting for login to complete...")
+                for i in range(15):
+                    time.sleep(2)
+                    # Check if logged in by visiting /imagine
+                    try:
+                        generator._page.goto("https://grok.com/imagine", wait_until="domcontentloaded", timeout=45000)
+                        time.sleep(1)
+                        editable = generator._page.query_selector('[contenteditable="true"]')
+                        if editable and editable.is_visible():
+                            print(f"    Login completed after {(i+1)*2}s")
+                            break
+                    except Exception:
+                        pass
+                else:
+                    print("    Login may not have completed automatically")
+                    input(">>> Press Enter when you are logged in... ")
+        else:
+            # Manual login
+            print()
+            print("The browser is now open at Grok.")
+            print("Please log in manually using your preferred method:")
+            print("  - Email/password")
+            print("  - Google login")
+            print("  - Any other method")
+            print()
+            print("After you are logged in and can see the main Grok page,")
+            print("come back here and press Enter.")
+            print()
+            input(">>> Press Enter when you are logged in... ")
 
         print()
         print("[3/5] Checking login status...")
@@ -66,7 +120,6 @@ def main():
         # Check if logged in by visiting /imagine
         try:
             generator._page.goto("https://grok.com/imagine", wait_until="domcontentloaded", timeout=45000)
-            import time
             time.sleep(2)
             editable = generator._page.query_selector('[contenteditable="true"]')
             is_logged_in = editable and editable.is_visible()
