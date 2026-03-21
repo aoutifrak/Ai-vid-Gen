@@ -47,7 +47,7 @@ class GenerationResult:
 
 
 class ChromeVideoGenerator:
-    """Generate video clips through Grok's /imagine page using real Chrome + CDP."""
+    """Generate video clips through Grok's /imagine or arena.ai's /video page using real Chrome + CDP."""
 
     def __init__(
         self,
@@ -70,9 +70,22 @@ class ChromeVideoGenerator:
         self.cdp_port = cdp_port
         self.docker_chrome = docker_chrome
 
+        # Auto-detect service: arena.ai uses /video; grok.com uses /imagine
+        self._is_arena = "arena.ai" in grok_url.lower()
+
         from pipeline.config import PROJECT_ROOT
         self.project_root = PROJECT_ROOT
-        self.data_dir = PROJECT_ROOT / "credentials" / "chrome_grok_profile" / profile_name
+
+        # Use a separate Chrome profile directory for arena.ai
+        if self._is_arena:
+            profile_dir = "chrome_arena_profile"
+            if profile_name == "grok_default":
+                profile_name = "arena_default"
+                self.profile_name = profile_name
+        else:
+            profile_dir = "chrome_grok_profile"
+
+        self.data_dir = PROJECT_ROOT / "credentials" / profile_dir / self.profile_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         self.download_dir = Path(download_dir) if download_dir else PROJECT_ROOT / "data" / "temp_clips"
@@ -449,15 +462,21 @@ class ChromeVideoGenerator:
     # ── Authentication ───────────────────────────────────────────────
 
     def authenticate(self) -> bool:
-        """Open Chrome for the user to log into Grok interactively."""
+        """Open Chrome for the user to log in interactively."""
         chrome = self._find_chrome()
         if not chrome:
             logger.error("Chrome not found — install google-chrome-stable")
             return False
 
-        print("\n🌐 Opening Chrome for Grok login ...")
-        print("   1) Log in with your SuperGrok / X account")
-        print("   2) Make sure you can generate videos on /imagine")
+        endpoint = "/video" if self._is_arena else "/imagine"
+        service_name = "arena.ai" if self._is_arena else "Grok"
+        print(f"\n🌐 Opening Chrome for {service_name} login ...")
+        if self._is_arena:
+            print("   1) Create an account or log in on arena.ai")
+            print(f"   2) Make sure you can access {self.grok_url}{endpoint}")
+        else:
+            print("   1) Log in with your SuperGrok / X account")
+            print(f"   2) Make sure you can generate videos on {endpoint}")
         print("   3) Close the browser window when done\n")
 
         self._kill_existing_cdp()
@@ -478,7 +497,7 @@ class ChromeVideoGenerator:
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--window-size=1280,720",
-            f"{self.grok_url}/imagine",
+            f"{self.grok_url}{endpoint}",
         ]
 
         try:
@@ -503,14 +522,15 @@ class ChromeVideoGenerator:
     # ── Navigation ───────────────────────────────────────────────────
 
     def _ensure_on_imagine(self, page):
-        """Navigate to /imagine if not already there."""
+        """Navigate to the generation page (/video for arena.ai, /imagine for grok.com)."""
+        endpoint = "/video" if self._is_arena else "/imagine"
         if self._on_imagine:
             url = page.url
-            if "/imagine" in url:
+            if endpoint in url:
                 return
-        imagine_url = self.grok_url.rstrip("/") + "/imagine"
-        logger.info("Navigating to %s", imagine_url)
-        page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
+        target_url = self.grok_url.rstrip("/") + endpoint
+        logger.info("Navigating to %s", target_url)
+        page.goto(target_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
         try:

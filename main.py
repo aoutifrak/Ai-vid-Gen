@@ -37,16 +37,17 @@ from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
 from pipeline.account_manager import AccountManager
 from pipeline.grok_account_bootstrap import GrokAccountBootstrapper
+from pipeline.arena_account_bootstrap import ArenaAccountBootstrapper
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
-    parser.add_argument("--auth", action="store_true", help="Authenticate with Grok")
+    parser.add_argument("--auth", action="store_true", help="Authenticate with the configured service")
     parser.add_argument(
         "--auto-create-accounts",
         type=int,
         default=0,
-        help="Automatically create N Grok accounts using temp mail and save reusable cookies",
+        help="Automatically create N accounts using temp mail and save reusable cookies",
     )
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
@@ -72,12 +73,15 @@ def main():
     logger = logging.getLogger("pipeline.main")
     account_mgr = AccountManager(PROJECT_ROOT / "credentials")
 
+    grok_url = config.get("grok_url", "https://grok.com")
+    is_arena = "arena.ai" in grok_url.lower()
+
     # ── Auth mode ────────────────────────────────────────────────────
     if args.auth:
         gen = ChromeVideoGenerator(
             profile_name=args.profile or config.get("chrome_profile", "grok_default"),
             headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
+            grok_url=grok_url,
             cdp_host=config.get("cdp_host", "127.0.0.1"),
             cdp_port=config.get("cdp_port", 9222),
         )
@@ -88,7 +92,7 @@ def main():
         gen = ChromeVideoGenerator(
             profile_name=args.profile or config.get("chrome_profile", "grok_default"),
             headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
+            grok_url=grok_url,
             timeout=config.get("generation_timeout", 300),
             max_retries=config.get("max_retries", 3),
             download_dir=str(CLIPS_DIR),
@@ -98,8 +102,13 @@ def main():
         )
         created = []
         try:
-            bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
-            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
+            if is_arena:
+                bootstrapper = ArenaAccountBootstrapper(account_mgr, gen)
+                name_prefix = "arena_auto"
+            else:
+                bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
+                name_prefix = "grok_auto"
+            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts, name_prefix)
         finally:
             gen.stop_browser()
 
