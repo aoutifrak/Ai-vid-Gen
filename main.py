@@ -13,6 +13,7 @@ Usage:
 """
 
 import sys
+import json
 import time
 import logging
 import argparse
@@ -71,7 +72,7 @@ def main():
         gen = ChromeVideoGenerator(
             profile_name=args.profile or config.get("chrome_profile", "grok_default"),
             headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
+            grok_url=config.get("grok_url", "https://arena.ai"),
             cdp_host=config.get("cdp_host", "127.0.0.1"),
             cdp_port=config.get("cdp_port", 9222),
         )
@@ -82,7 +83,7 @@ def main():
         gen = ChromeVideoGenerator(
             profile_name=args.profile or config.get("chrome_profile", "grok_default"),
             headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
+            grok_url=config.get("grok_url", "https://arena.ai"),
             timeout=config.get("generation_timeout", 300),
             max_retries=config.get("max_retries", 3),
             download_dir=str(CLIPS_DIR),
@@ -161,7 +162,7 @@ def main():
     generator = ChromeVideoGenerator(
         profile_name=args.profile or config.get("chrome_profile", "grok_default"),
         headless=args.headless or config.get("chrome_headless", False),
-        grok_url=config.get("grok_url", "https://grok.com"),
+        grok_url=config.get("grok_url", "https://arena.ai"),
         timeout=config.get("generation_timeout", 300),
         max_retries=config.get("max_retries", 3),
         download_dir=str(CLIPS_DIR),
@@ -174,16 +175,42 @@ def main():
     try:
         generator.start_browser()
 
+        target_url = (config.get("grok_url", "https://arena.ai") or "").lower()
+        is_arena = "arena.ai" in target_url
         current_account = account_mgr.get_current_account()
+
+        if is_arena and (not current_account or not current_account.cookies):
+            arena_accounts_file = PROJECT_ROOT / "credentials" / "arena_accounts.json"
+            if arena_accounts_file.exists():
+                try:
+                    data = json.loads(arena_accounts_file.read_text())
+                    for acc in data.get("accounts", []):
+                        cookies = acc.get("cookies", [])
+                        has_login_cookie = any(
+                            c.get("name") == "arena-auth-prod-v1" and c.get("value")
+                            for c in cookies
+                        )
+                        if has_login_cookie:
+                            class _TempAccount:
+                                pass
+
+                            temp = _TempAccount()
+                            temp.name = acc.get("name", "arena_saved")
+                            temp.cookies = cookies
+                            current_account = temp
+                            break
+                except Exception as e:
+                    logger.warning("Failed loading arena_accounts.json: %s", e)
+
         if current_account and current_account.cookies:
             if generator.apply_account_cookies(current_account.cookies):
-                logger.info("Using saved Grok account: %s", current_account.name)
+                logger.info("Using saved account: %s", current_account.name)
             else:
                 logger.warning("Failed to apply cookies for account '%s'", current_account.name)
         elif account_mgr.account_count() > 0:
             logger.warning("Accounts exist but current account has no cookies")
         else:
-            logger.info("No saved Grok accounts found; using profile session auth")
+            logger.info("No saved accounts found; using profile session auth")
 
         previous_summary = ""
         last_frame_paths: list[str] = []
