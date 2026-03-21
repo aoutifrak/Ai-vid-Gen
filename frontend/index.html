@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Video Generator</title>
+<style>
+  /* ── Reset & Base ─────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #1a1d2e;
+    --card:      #20243a;
+    --border:    #2e3354;
+    --accent:    #6c63ff;
+    --accent2:   #a78bfa;
+    --success:   #22c55e;
+    --warn:      #f59e0b;
+    --danger:    #ef4444;
+    --text:      #e2e8f0;
+    --muted:     #8892b0;
+    --radius:    10px;
+    --shadow:    0 4px 24px rgba(0,0,0,.4);
+  }
+
+  html, body {
+    height: 100%;
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ────────────────────────────────────────────────── */
+  .app { display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 18px; font-weight: 700; color: var(--accent2); letter-spacing: .4px; }
+  header .tag { font-size: 11px; background: var(--accent); color: #fff; border-radius: 100px; padding: 2px 8px; }
+
+  .main { display: grid; grid-template-columns: 380px 1fr; height: calc(100vh - 53px); }
+
+  /* ── Sidebar ───────────────────────────────────────────────── */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .sidebar section { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+  .sidebar section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+
+  /* ── Prompt input ──────────────────────────────────────────── */
+  textarea {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    padding: 10px 12px;
+    font-size: 13px;
+    resize: vertical;
+    min-height: 100px;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Buttons ───────────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:not(:disabled):hover { opacity: .88; transform: translateY(-1px); }
+  .btn:not(:disabled):active { transform: translateY(0); }
+
+  .btn-primary   { background: var(--accent);  color: #fff; }
+  .btn-success   { background: var(--success); color: #fff; }
+  .btn-danger    { background: var(--danger);  color: #fff; }
+  .btn-ghost     { background: var(--card);    color: var(--text); border: 1px solid var(--border); }
+  .btn-icon      { padding: 5px 8px; font-size: 15px; }
+
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Pipeline status ───────────────────────────────────────── */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--card);
+    border-radius: var(--radius);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .dot {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+  .dot.idle    { background: var(--muted); }
+  .dot.running { background: var(--warn); animation: pulse 1.2s infinite; }
+  .dot.done    { background: var(--success); }
+  .dot.error   { background: var(--danger); }
+  .dot.stopping{ background: var(--warn); }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: .35; }
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+
+  /* ── Log ───────────────────────────────────────────────────── */
+  .log-box {
+    background: #0b0d17;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    line-height: 1.6;
+    max-height: 180px;
+    overflow-y: auto;
+    color: #7dd3fc;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  /* ── Content area ──────────────────────────────────────────── */
+  .content {
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .content-header h2 { font-size: 16px; font-weight: 700; }
+
+  /* ── Scene cards ───────────────────────────────────────────── */
+  .scene-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    transition: border-color .2s, box-shadow .2s;
+    position: relative;
+  }
+  .scene-card:hover { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .scene-card.editing { border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(167,139,250,.3); }
+
+  .scene-card .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .scene-num {
+    flex-shrink: 0;
+    width: 28px; height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .scene-desc { flex: 1; font-size: 13px; color: var(--text); }
+  .scene-desc.muted { color: var(--muted); font-style: italic; }
+
+  .scene-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .badge.continuous { border-color: var(--accent); color: var(--accent2); }
+
+  .scene-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* ── Edit form inside card ─────────────────────────────────── */
+  .edit-form { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .edit-form label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .edit-form input[type="text"], .edit-form textarea, .edit-form select {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .edit-form input:focus, .edit-form textarea:focus { outline: none; border-color: var(--accent); }
+  .edit-form .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .edit-form .check-row { display: flex; align-items: center; gap: 8px; }
+  .edit-form input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+
+  /* ── Add scene placeholder ─────────────────────────────────── */
+  .add-card {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+  }
+  .add-card:hover { border-color: var(--accent); color: var(--accent2); }
+
+  /* ── Toast ─────────────────────────────────────────────────── */
+  #toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: var(--shadow);
+    transition: opacity .3s;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1000;
+    max-width: 320px;
+  }
+  #toast.show { opacity: 1; }
+  #toast.ok   { border-left: 4px solid var(--success); }
+  #toast.err  { border-left: 4px solid var(--danger); }
+
+  /* ── Modal overlay ─────────────────────────────────────────── */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  #modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    width: 540px;
+    max-width: 95vw;
+    box-shadow: var(--shadow);
+  }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
+  .modal .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  /* ── Responsive ────────────────────────────────────────────── */
+  @media (max-width: 760px) {
+    .main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 50vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ── Header ───────────────────────────────────────────────── -->
+  <header>
+    <h1>🎬 AI Video Generator</h1>
+    <span class="tag">Pipeline UI</span>
+    <span style="margin-left:auto;font-size:12px;color:var(--muted)" id="scene-count">0 scenes</span>
+  </header>
+
+  <div class="main">
+
+    <!-- ── Sidebar ───────────────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <!-- Prompt import -->
+      <section>
+        <h2>📝 Story Prompt</h2>
+        <textarea id="story-input" rows="5"
+          placeholder="Describe your video story here…
+
+Example: A lost dog wanders through a rainy city at night, finds a kind stranger, and finally comes home.
+
+Each sentence becomes a scene."
+        ></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-primary" onclick="parseStoryIntoScenes()" id="btn-parse">
+            ✨ Parse into Scenes
+          </button>
+          <button class="btn btn-ghost" onclick="clearStory()">Clear</button>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px">
+          Tip: Paste your existing <code>prompt.json</code> content as JSON too.
+        </p>
+      </section>
+
+      <!-- Pipeline controls -->
+      <section>
+        <h2>🚀 Pipeline</h2>
+        <div id="status-bar" class="status-bar">
+          <div id="dot" class="dot idle"></div>
+          <span id="status-text">Idle</span>
+          <span id="progress-text" style="margin-left:auto;color:var(--muted);font-size:11px"></span>
+        </div>
+        <div class="progress-bar" style="margin-top:8px">
+          <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn btn-success" id="btn-run" onclick="runPipeline()">▶ Run All</button>
+          <button class="btn btn-danger"  id="btn-stop" onclick="stopPipeline()" disabled>■ Stop</button>
+        </div>
+      </section>
+
+      <!-- Log -->
+      <section style="flex:1;min-height:0">
+        <h2>📋 Log</h2>
+        <div id="log-box" class="log-box">No output yet.</div>
+      </section>
+
+      <!-- Output clips -->
+      <section>
+        <h2>📁 Output Clips</h2>
+        <div id="clips-list" style="font-size:12px;color:var(--muted)">
+          <button class="btn btn-ghost" style="width:100%;margin-top:4px" onclick="loadClips()">
+            🔄 Refresh clips
+          </button>
+        </div>
+      </section>
+
+    </aside>
+
+    <!-- ── Scene editor ──────────────────────────────────────── -->
+    <main class="content">
+      <div class="content-header">
+        <h2>Scenes</h2>
+        <div class="row">
+          <button class="btn btn-ghost" onclick="loadScenes()">🔄 Reload</button>
+          <button class="btn btn-ghost" onclick="exportJSON()">⬇ Export JSON</button>
+          <button class="btn btn-primary" onclick="openAddScene()">＋ Add Scene</button>
+        </div>
+      </div>
+
+      <div id="scene-list">
+        <p style="color:var(--muted);text-align:center;padding:40px 0">
+          Loading scenes…
+        </p>
+      </div>
+    </main>
+
+  </div><!-- .main -->
+</div><!-- .app -->
+
+<!-- ── Add / Edit modal ───────────────────────────────────── -->
+<div id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">Add Scene</h3>
+    <div class="edit-form" id="modal-form">
+      <div>
+        <label>Description *</label>
+        <textarea id="m-description" rows="3" placeholder="Describe what happens in this scene…"></textarea>
+      </div>
+      <div>
+        <label>Narration</label>
+        <textarea id="m-narration" rows="2" placeholder="Spoken narration text (optional)"></textarea>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Style</label>
+          <input type="text" id="m-style" placeholder="e.g. cinematic, anime…" />
+        </div>
+        <div>
+          <label>Emotion / Tone</label>
+          <input type="text" id="m-emotion" placeholder="e.g. lonely, hopeful…" />
+        </div>
+      </div>
+      <div>
+        <label>Main Actions (one per line)</label>
+        <textarea id="m-actions" rows="3" placeholder="Dog walking along sidewalk&#10;Rain falling into puddles"></textarea>
+      </div>
+      <div>
+        <label>Camera Effects (one per line)</label>
+        <textarea id="m-camera" rows="2" placeholder="Slow tracking shot&#10;Low ground-level framing"></textarea>
+      </div>
+      <div>
+        <label>Background Music</label>
+        <input type="text" id="m-music" placeholder="e.g. soft emotional piano" />
+      </div>
+      <div>
+        <label>Sound Effects</label>
+        <input type="text" id="m-sfx" placeholder="e.g. gentle rain, distant traffic" />
+      </div>
+      <div class="check-row">
+        <input type="checkbox" id="m-continuous" />
+        <label for="m-continuous" style="text-transform:none;letter-spacing:0;font-size:13px;color:var(--text);margin:0">
+          Continue from previous scene
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modal-save-btn" onclick="saveModal()">Save Scene</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toast ──────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   State
+═══════════════════════════════════════════════════════════════ */
+let scenes = [];
+let modalEditId = null;   // null = add mode, number = edit mode
+let pollTimer   = null;
+
+/* ═══════════════════════════════════════════════════════════════
+   Boot
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+  loadScenes();
+  loadClips();
+  pollStatus();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Toast helper
+═══════════════════════════════════════════════════════════════ */
+function toast(msg, type='ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  setTimeout(() => { el.className = ''; }, 3500);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Scene loader
+═══════════════════════════════════════════════════════════════ */
+async function loadScenes() {
+  try {
+    const r = await fetch('/api/scenes');
+    const d = await r.json();
+    scenes = d.scenes || [];
+    renderScenes();
+  } catch(e) {
+    toast('Failed to load scenes', 'err');
+  }
+}
+
+function renderScenes() {
+  const el = document.getElementById('scene-list');
+  document.getElementById('scene-count').textContent = `${scenes.length} scene${scenes.length !== 1 ? 's' : ''}`;
+
+  if (!scenes.length) {
+    el.innerHTML = `
+      <div class="add-card" onclick="openAddScene()">
+        <div style="font-size:28px;margin-bottom:8px">🎞️</div>
+        <div style="font-weight:700;margin-bottom:4px">No scenes yet</div>
+        <div style="font-size:12px">Paste a story prompt on the left, or click here to add a scene manually.</div>
+      </div>`;
+    return;
+  }
+
+  el.innerHTML = scenes.map(s => sceneCardHTML(s)).join('');
+
+  // add-more card at the end
+  el.innerHTML += `
+    <div class="add-card" onclick="openAddScene()">
+      <span style="font-size:22px">＋</span> Add scene
+    </div>`;
+}
+
+function sceneCardHTML(s) {
+  const ai = s.animation_instructions || {};
+  const ag = s.audio_guide || {};
+  const style  = ai.style       ? `<span class="badge">${esc(ai.style)}</span>` : '';
+  const tone   = ai.emotion_tone? `<span class="badge">${esc(ai.emotion_tone)}</span>` : '';
+  const cont   = s.continuous_with_previous
+    ? `<span class="badge continuous">↕ continuous</span>` : '';
+  const music  = ag.background_music ? `<span class="badge">♪ ${esc(ag.background_music)}</span>` : '';
+
+  const descText = s.description
+    ? esc(s.description.length > 160 ? s.description.slice(0,160)+'…' : s.description)
+    : '<em class="muted">No description</em>';
+
+  return `
+  <div class="scene-card" id="card-${s.scene_id}">
+    <div class="card-top">
+      <div class="scene-num">${s.scene_id}</div>
+      <div class="scene-desc">${descText}</div>
+    </div>
+    ${(style||tone||cont||music) ? `<div class="scene-meta">${cont}${style}${tone}${music}</div>` : ''}
+    <div class="scene-actions">
+      <button class="btn btn-ghost btn-icon" title="Edit" onclick="openEditScene(${s.scene_id})">✏️</button>
+      <button class="btn btn-ghost btn-icon" title="Regenerate this scene" onclick="regenScene(${s.scene_id})">🔄</button>
+      <button class="btn btn-ghost btn-icon" title="Move up" onclick="moveScene(${s.scene_id},-1)">▲</button>
+      <button class="btn btn-ghost btn-icon" title="Move down" onclick="moveScene(${s.scene_id},1)">▼</button>
+      <button class="btn btn-ghost btn-icon" title="Delete" onclick="deleteScene(${s.scene_id})"
+        style="color:var(--danger)">🗑️</button>
+    </div>
+  </div>`;
+}
+
+function esc(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Story → Scenes parser
+═══════════════════════════════════════════════════════════════ */
+function parseStoryIntoScenes() {
+  const raw = document.getElementById('story-input').value.trim();
+  if (!raw) { toast('Please enter a story prompt first', 'err'); return; }
+
+  // Try to parse as JSON first (full prompt.json paste)
+  try {
+    const parsed = JSON.parse(raw);
+    const list = Array.isArray(parsed) ? parsed
+                 : (parsed.scenes ? parsed.scenes : null);
+    if (list && list.length) {
+      saveScenes(list);
+      toast(`Imported ${list.length} scenes from JSON ✓`);
+      return;
+    }
+  } catch(_) { /* not JSON — treat as plain text */ }
+
+  // Split into paragraphs first; fall back to sentence boundaries.
+  // Note: sentence splitting is heuristic — abbreviations like "Dr." or "U.S."
+  // may cause unintended splits. Prefer paragraph-separated input for best results.
+  const chunks = raw
+    .split(/\n{2,}|\.\s+(?=[A-Z][a-z])/)   // paragraph or sentence boundary (avoids ALLCAPS abbrevs)
+    .map(c => c.trim())
+    .filter(c => c.length > 10);
+
+  if (!chunks.length) { toast('Could not parse any scenes', 'err'); return; }
+
+  const newScenes = chunks.map((chunk, idx) => ({
+    scene_id: idx + 1,
+    description: chunk.replace(/\.$/, '').trim(),
+    narration: '',
+    continuous_with_previous: idx > 0,
+    animation_instructions: {
+      main_actions: [],
+      camera_effects: ['Cinematic tracking shot'],
+      style: 'cinematic',
+      emotion_tone: '',
+    },
+    audio_guide: {
+      background_music: '',
+      sound_effects: '',
+    },
+    scene_duration_seconds: 7,
+  }));
+
+  saveScenes(newScenes);
+  toast(`Created ${newScenes.length} scenes ✓`);
+}
+
+async function saveScenes(list) {
+  try {
+    const r = await fetch('/api/scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenes: list }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    scenes = list;
+    renderScenes();
+  } catch(e) {
+    toast('Save failed: ' + e.message, 'err');
+  }
+}
+
+function clearStory() {
+  document.getElementById('story-input').value = '';
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Scene actions
+═══════════════════════════════════════════════════════════════ */
+async function deleteScene(id) {
+  if (!confirm(`Delete scene ${id}?`)) return;
+  try {
+    const r = await fetch(`/api/scenes/${id}`, { method: 'DELETE' });
+    if (!r.ok) throw new Error(await r.text());
+    toast(`Scene ${id} deleted`);
+    loadScenes();
+  } catch(e) {
+    toast('Delete failed: ' + e.message, 'err');
+  }
+}
+
+async function moveScene(id, direction) {
+  const idx = scenes.findIndex(s => s.scene_id === id);
+  if (idx < 0) return;
+  const newIdx = idx + direction;
+  if (newIdx < 0 || newIdx >= scenes.length) return;
+
+  const reordered = [...scenes];
+  [reordered[idx], reordered[newIdx]] = [reordered[newIdx], reordered[idx]];
+
+  // Renumber
+  const ids = reordered.map((s, i) => {
+    s = { ...s, scene_id: i + 1 };
+    return s;
+  });
+
+  try {
+    const r = await fetch('/api/scenes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scenes: ids }),
+    });
+    if (!r.ok) throw new Error(await r.text());
+    scenes = ids;
+    renderScenes();
+  } catch(e) {
+    toast('Reorder failed: ' + e.message, 'err');
+  }
+}
+
+async function regenScene(id) {
+  if (!confirm(`Regenerate video clip for scene ${id}?`)) return;
+  try {
+    const r = await fetch(`/api/pipeline/generate-scene/${id}`, { method: 'POST' });
+    if (!r.ok) throw new Error(await r.text());
+    toast(`Regenerating scene ${id}… check the log ↙`);
+    startPolling();
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Modal (add / edit)
+═══════════════════════════════════════════════════════════════ */
+function openAddScene() {
+  modalEditId = null;
+  document.getElementById('modal-title').textContent = 'Add Scene';
+  document.getElementById('modal-save-btn').textContent = 'Add Scene';
+  clearModalForm();
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function openEditScene(id) {
+  const s = scenes.find(s => s.scene_id === id);
+  if (!s) return;
+  modalEditId = id;
+  document.getElementById('modal-title').textContent = `Edit Scene ${id}`;
+  document.getElementById('modal-save-btn').textContent = 'Save Changes';
+
+  const ai = s.animation_instructions || {};
+  const ag = s.audio_guide || {};
+
+  document.getElementById('m-description').value = s.description || '';
+  document.getElementById('m-narration').value   = s.narration   || '';
+  document.getElementById('m-style').value       = ai.style      || '';
+  document.getElementById('m-emotion').value     = ai.emotion_tone || '';
+  document.getElementById('m-actions').value     = (ai.main_actions || []).join('\n');
+  document.getElementById('m-camera').value      = (ai.camera_effects || []).join('\n');
+  document.getElementById('m-music').value       = ag.background_music || '';
+  document.getElementById('m-sfx').value         = ag.sound_effects   || '';
+  document.getElementById('m-continuous').checked = !!s.continuous_with_previous;
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function clearModalForm() {
+  ['m-description','m-narration','m-style','m-emotion','m-actions','m-camera','m-music','m-sfx']
+    .forEach(id => document.getElementById(id).value = '');
+  document.getElementById('m-continuous').checked = false;
+}
+
+function buildSceneFromModal() {
+  const lines = txt => txt.split('\n').map(l => l.trim()).filter(Boolean);
+  return {
+    description: document.getElementById('m-description').value.trim(),
+    narration:   document.getElementById('m-narration').value.trim(),
+    continuous_with_previous: document.getElementById('m-continuous').checked,
+    animation_instructions: {
+      main_actions:   lines(document.getElementById('m-actions').value),
+      camera_effects: lines(document.getElementById('m-camera').value),
+      style:          document.getElementById('m-style').value.trim(),
+      emotion_tone:   document.getElementById('m-emotion').value.trim(),
+    },
+    audio_guide: {
+      background_music: document.getElementById('m-music').value.trim(),
+      sound_effects:    document.getElementById('m-sfx').value.trim(),
+    },
+    scene_duration_seconds: 7,
+  };
+}
+
+async function saveModal() {
+  const data = buildSceneFromModal();
+  if (!data.description) { toast('Description is required', 'err'); return; }
+
+  try {
+    if (modalEditId !== null) {
+      // Edit existing
+      data.scene_id = modalEditId;
+      const r = await fetch(`/api/scenes/${modalEditId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      toast(`Scene ${modalEditId} updated ✓`);
+    } else {
+      // Add new — use max existing scene_id + 1 to avoid collisions even with gaps
+      const maxId = scenes.reduce((m, s) => Math.max(m, s.scene_id || 0), 0);
+      data.scene_id = maxId + 1;
+      const updated = [...scenes, data];
+      const r = await fetch('/api/scenes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenes: updated }),
+      });
+      if (!r.ok) throw new Error(await r.text());
+      toast('Scene added ✓');
+    }
+    closeModal();
+    loadScenes();
+  } catch(e) {
+    toast('Save failed: ' + e.message, 'err');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Export
+═══════════════════════════════════════════════════════════════ */
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(scenes, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'prompt.json';
+  a.click();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Pipeline controls
+═══════════════════════════════════════════════════════════════ */
+async function runPipeline() {
+  try {
+    const r = await fetch('/api/pipeline/run', { method: 'POST' });
+    if (!r.ok) {
+      const d = await r.json();
+      throw new Error(d.detail || r.statusText);
+    }
+    toast('Pipeline started ▶');
+    startPolling();
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+  }
+}
+
+async function stopPipeline() {
+  try {
+    await fetch('/api/pipeline/stop', { method: 'POST' });
+    toast('Stop signal sent ■');
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Status polling
+═══════════════════════════════════════════════════════════════ */
+function startPolling() {
+  if (pollTimer) return;
+  pollTimer = setInterval(pollStatus, 1500);
+}
+
+function stopPolling() {
+  clearInterval(pollTimer);
+  pollTimer = null;
+}
+
+async function pollStatus() {
+  try {
+    const r  = await fetch('/api/pipeline/status');
+    const st = await r.json();
+    updateStatusUI(st);
+    if (st.status === 'running' || st.status === 'stopping') {
+      startPolling();
+    } else {
+      stopPolling();
+      if (st.status === 'done') loadClips();
+    }
+  } catch(_) {}
+}
+
+function updateStatusUI(st) {
+  const dot  = document.getElementById('dot');
+  const txt  = document.getElementById('status-text');
+  const prog = document.getElementById('progress-text');
+  const fill = document.getElementById('progress-fill');
+  const logEl= document.getElementById('log-box');
+  const btnRun  = document.getElementById('btn-run');
+  const btnStop = document.getElementById('btn-stop');
+
+  dot.className  = `dot ${st.status}`;
+  txt.textContent= st.status.charAt(0).toUpperCase() + st.status.slice(1);
+
+  const pct = st.total > 0 ? Math.round((st.progress / st.total) * 100) : 0;
+  prog.textContent = st.total > 0 ? `${st.progress}/${st.total}` : '';
+  fill.style.width = `${pct}%`;
+
+  if (st.log && st.log.length) {
+    logEl.textContent = st.log.join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  const running = st.status === 'running' || st.status === 'stopping';
+  btnRun.disabled  = running;
+  btnStop.disabled = !running;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Clips list
+═══════════════════════════════════════════════════════════════ */
+async function loadClips() {
+  try {
+    const r = await fetch('/api/clips');
+    const d = await r.json();
+    const el = document.getElementById('clips-list');
+    const all = [...(d.output || []), ...(d.clips || [])];
+    if (!all.length) {
+      el.innerHTML = `<p style="color:var(--muted);font-size:12px;padding:6px 0">No clips yet.</p>`;
+    } else {
+      el.innerHTML = all.map(c => `
+        <div style="display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)"
+            title="${esc(c.name)}">${esc(c.name)}</span>
+          <a class="btn btn-ghost" style="padding:3px 8px;font-size:11px"
+            href="${esc(c.url)}" download="${esc(c.name)}">⬇</a>
+        </div>`).join('');
+    }
+    el.innerHTML += `<button class="btn btn-ghost" style="width:100%;margin-top:8px" onclick="loadClips()">🔄 Refresh</button>`;
+  } catch(_) {}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Close modal on overlay click
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
