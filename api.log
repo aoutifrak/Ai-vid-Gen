@@ -1,0 +1,251 @@
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — Quiet nighttime city street with wet pavement reflecting dim
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — The dog suddenly pauses in the middle of the sidewalk under 
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — The dog lowers his nose and begins slowly sniffing along the
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — Cold wind blows through the street. The small dog curls besi
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A stranger slowly kneels beside the dog on the sidewalk. A g
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Under the streetlight the stranger reads the dog's collar ta
+2026-03-19 04:56:39 [INFO] d.scene_scheduler: Schedule: 6 scenes = 6 clips, ~42s total
+2026-03-19 04:56:39 [INFO] d.clip_manager: Loaded 6 clip records
+2026-03-19 04:56:39 [INFO] d.resume_manager: New d run: run_20260319_045639 (6 clips)
+2026-03-19 04:56:39 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 04:56:42 [INFO] d.chrome_video_generator: Chrome CDP ready (took 2s)
+2026-03-19 04:56:42 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 04:56:42 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 04:56:42 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 04:56:42 [INFO] d.video_merger: Merging 6 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — Quiet nighttime city street with wet pavement reflecting dim
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — The dog suddenly pauses in the middle of the sidewalk under 
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — The dog lowers his nose and begins slowly sniffing along the
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — Cold wind blows through the street. The small dog curls besi
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A stranger slowly kneels beside the dog on the sidewalk. A g
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Under the streetlight the stranger reads the dog's collar ta
+2026-03-19 05:02:44 [INFO] d.scene_scheduler: Schedule: 6 scenes = 6 clips, ~42s total
+2026-03-19 05:02:44 [INFO] d.clip_manager: Loaded 6 clip records
+2026-03-19 05:02:44 [INFO] d.resume_manager: New d run: run_20260319_050244 (6 clips)
+2026-03-19 05:02:44 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 05:02:45 [INFO] d.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:02:46 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:02:46 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:02:46 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:02:46 [INFO] d.video_merger: Merging 6 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:03:06 [INFO] d.video_merger: Merged video: final_video.mp4 (16.6 MB)
+2026-03-19 05:03:06 [INFO] d.resume_manager: Pipeline run completed: run_20260319_050244
+2026-03-19 05:03:06 [INFO] d.chrome_video_generator: Browser stopped
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — Quiet nighttime city street with wet pavement reflecting dim
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — The dog suddenly pauses in the middle of the sidewalk under 
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — The dog lowers his nose and begins slowly sniffing along the
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — Cold wind blows through the street. The small dog curls besi
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A stranger slowly kneels beside the dog on the sidewalk. A g
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Under the streetlight the stranger reads the dog's collar ta
+2026-03-19 05:04:23 [INFO] d.scene_scheduler: Schedule: 6 scenes = 6 clips, ~42s total
+2026-03-19 05:04:23 [INFO] d.clip_manager: Loaded 6 clip records
+2026-03-19 05:04:23 [INFO] d.resume_manager: New d run: run_20260319_050423 (6 clips)
+2026-03-19 05:04:24 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 05:04:25 [INFO] d.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:04:26 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:04:26 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:04:26 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:04:26 [INFO] d.video_merger: Merging 6 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:04:47 [INFO] d.video_merger: Merged video: final_video.mp4 (16.6 MB)
+2026-03-19 05:04:47 [INFO] d.resume_manager: Pipeline run completed: run_20260319_050423
+2026-03-19 05:04:47 [INFO] d.chrome_video_generator: Browser stopped
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — Quiet nighttime city street with wet pavement reflecting dim
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — The dog pauses under a glowing streetlight. His ears lift sh
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — The dog lowers his nose and slowly sniffs along the sidewalk
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — A cold wind moves through the street. The dog curls beside a
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A stranger kneels gently beside the dog, extending a calm an
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Under the soft streetlight, the stranger reads the dog’s tag
+2026-03-19 05:11:20 [INFO] d.scene_scheduler: Schedule: 6 scenes = 6 clips, ~42s total
+2026-03-19 05:11:20 [INFO] d.clip_manager: Loaded 6 clip records
+2026-03-19 05:11:20 [INFO] d.resume_manager: New d run: run_20260319_051120 (6 clips)
+2026-03-19 05:11:20 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=True) ...
+2026-03-19 05:11:21 [INFO] d.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:11:22 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:11:22 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:11:22 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:11:22 [INFO] d.video_merger: Merging 6 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:11:44 [INFO] d.video_merger: Merged video: final_video.mp4 (16.6 MB)
+2026-03-19 05:11:44 [INFO] d.resume_manager: Pipeline run completed: run_20260319_051120
+2026-03-19 05:11:44 [INFO] d.chrome_video_generator: Browser stopped
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — A horse pulls a metal scoring plow across the ice, carving l
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — Two men use a long hand saw, cutting deep into the ice along
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — Large ice blocks float in narrow channels as workers guide t
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A mechanical conveyor lifts heavy ice blocks upward into a w
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Inside a large wooden icehouse, workers stack blocks tightly
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 7: 1 clip (~7s) — Ice blocks are loaded into insulated railcars and then trans
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Scene 8: 1 clip (~7s) — Inside the ship’s dark hold, stacked ice slowly melts at the
+2026-03-19 05:12:35 [INFO] d.scene_scheduler: Schedule: 8 scenes = 8 clips, ~56s total
+2026-03-19 05:12:35 [INFO] d.clip_manager: Loaded 6 clip records
+2026-03-19 05:12:35 [INFO] d.resume_manager: New d run: run_20260319_051235 (8 clips)
+2026-03-19 05:12:35 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=True) ...
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Generating clip (attempt 1/3): scene7_clip000.mp4
+2026-03-19 05:12:36 [INFO] d.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 05:12:43 [INFO] d.chrome_video_generator: Clicked 'Video' toggle button
+2026-03-19 05:12:44 [INFO] d.chrome_video_generator: Uploaded 1 reference frames: ['scene6_clip000_frame_last.jpg']
+2026-03-19 05:13:06 [INFO] d.chrome_video_generator: Typed prompt (527 chars): Ice blocks are loaded into insulated railcars and then transferred into the dark
+2026-03-19 05:13:06 [INFO] d.chrome_video_generator: Submitted
+2026-03-19 05:13:09 [INFO] d.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 05:16:33 [INFO] d.chrome_video_generator: Browser stopped
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 2: 1 clip (~7s) — A horse pulls a metal scoring plow across the ice, carving l
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 3: 1 clip (~7s) — Two men use a long hand saw, cutting deep into the ice along
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 4: 1 clip (~7s) — Large ice blocks float in narrow channels as workers guide t
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 5: 1 clip (~7s) — A mechanical conveyor lifts heavy ice blocks upward into a w
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 6: 1 clip (~7s) — Inside a large wooden icehouse, workers stack blocks tightly
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 7: 1 clip (~7s) — Ice blocks are loaded into insulated railcars and then trans
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Scene 8: 1 clip (~7s) — Inside the ship’s dark hold, stacked ice slowly melts at the
+2026-03-19 05:18:07 [INFO] d.scene_scheduler: Schedule: 8 scenes = 8 clips, ~56s total
+2026-03-19 05:18:07 [INFO] d.clip_manager: Loaded 7 clip records
+2026-03-19 05:18:07 [INFO] d.resume_manager: New d run: run_20260319_051807 (8 clips)
+2026-03-19 05:18:07 [INFO] d.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 05:18:08 [INFO] d.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:18:09 [INFO] d.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:18:09 [INFO] d.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:18:09 [INFO] d.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:18:09 [INFO] d.chrome_video_generator: Generating clip (attempt 1/3): scene7_clip000.mp4
+2026-03-19 05:18:09 [INFO] d.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 05:19:14 [INFO] d.chrome_video_generator: Selected Video mode via JS
+2026-03-19 05:19:15 [INFO] d.chrome_video_generator: Uploaded 1 reference frames: ['scene6_clip000_frame_last.jpg']
+2026-03-19 05:19:26 [INFO] d.chrome_video_generator: Typed prompt (527 chars): Ice blocks are loaded into insulated railcars and then transferred into the dark
+2026-03-19 05:19:26 [INFO] d.chrome_video_generator: Submitted
+2026-03-19 05:19:29 [INFO] d.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 05:19:29 [INFO] d.chrome_video_generator: Video detected via DOM in 0.0s: https://grok.com/backgrounds/supergrok-imagine-light-mode.mp4
+2026-03-19 05:19:30 [INFO] d.chrome_video_generator: Downloaded via JS: scene7_clip000.mp4 (758.9 KB)
+2026-03-19 05:19:30 [INFO] d.chrome_video_generator: ✅ Clip generated: scene7_clip000.mp4 (81.2s)
+2026-03-19 05:19:30 [INFO] d.frame_extractor: Extracted last frame at 7.72s: scene7_clip000_frame_last.jpg (48.31KB)
+2026-03-19 05:19:30 [INFO] d.frame_extractor: Extracted 1 key frames from scene7_clip000.mp4 (duration 8.72s)
+2026-03-19 05:19:30 [INFO] d.chrome_video_generator: Generating clip (attempt 1/3): scene8_clip000.mp4
+2026-03-19 05:19:30 [INFO] d.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 05:20:35 [INFO] d.chrome_video_generator: Selected Video mode via JS
+2026-03-19 05:20:36 [INFO] d.chrome_video_generator: Uploaded 1 reference frames: ['scene7_clip000_frame_last.jpg']
+2026-03-19 05:20:47 [INFO] d.chrome_video_generator: Typed prompt (491 chars): Inside the ship’s dark hold, stacked ice slowly melts at the edges as water tric
+2026-03-19 05:20:47 [INFO] d.chrome_video_generator: Submitted
+2026-03-19 05:20:50 [INFO] d.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 05:20:50 [INFO] d.chrome_video_generator: Video detected via DOM in 0.0s: https://grok.com/backgrounds/supergrok-imagine-light-mode.mp4
+2026-03-19 05:20:51 [INFO] d.chrome_video_generator: Downloaded via JS: scene8_clip000.mp4 (758.9 KB)
+2026-03-19 05:20:51 [INFO] pipeline.chrome_video_generator: ✅ Clip generated: scene8_clip000.mp4 (80.5s)
+2026-03-19 05:20:51 [INFO] pipeline.frame_extractor: Extracted last frame at 7.72s: scene8_clip000_frame_last.jpg (48.31KB)
+2026-03-19 05:20:51 [INFO] pipeline.frame_extractor: Extracted 1 key frames from scene8_clip000.mp4 (duration 8.72s)
+2026-03-19 05:20:51 [INFO] pipeline.video_merger: Merging 8 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:21:18 [INFO] pipeline.video_merger: Merged video: final_video.mp4 (17.7 MB)
+2026-03-19 05:21:18 [INFO] pipeline.resume_manager: Pipeline run completed: run_20260319_051807
+2026-03-19 05:21:18 [INFO] pipeline.chrome_video_generator: Browser stopped
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 2: 1 clip (~7s) — A horse pulls a metal scoring plow across the ice, carving l
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 3: 1 clip (~7s) — Two men use a long hand saw, cutting deep into the ice along
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 4: 1 clip (~7s) — Large ice blocks float in narrow channels as workers guide t
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 5: 1 clip (~7s) — A mechanical conveyor lifts heavy ice blocks upward into a w
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 6: 1 clip (~7s) — Inside a large wooden icehouse, workers stack blocks tightly
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 7: 1 clip (~7s) — Ice blocks are loaded into insulated railcars and then trans
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Scene 8: 1 clip (~7s) — Inside the ship’s dark hold, stacked ice slowly melts at the
+2026-03-19 05:21:46 [INFO] pipeline.scene_scheduler: Schedule: 8 scenes = 8 clips, ~56s total
+2026-03-19 05:21:46 [INFO] pipeline.clip_manager: Loaded 8 clip records
+2026-03-19 05:21:46 [INFO] pipeline.resume_manager: New pipeline run: run_20260319_052146 (8 clips)
+2026-03-19 05:21:46 [INFO] pipeline.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 05:21:47 [INFO] pipeline.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 05:21:47 [INFO] pipeline.chrome_video_generator: Stealth init script registered on context
+2026-03-19 05:21:47 [INFO] pipeline.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 05:21:47 [INFO] pipeline.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 05:21:47 [INFO] pipeline.video_merger: Merging 8 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 05:22:12 [INFO] pipeline.video_merger: Merged video: final_video.mp4 (17.7 MB)
+2026-03-19 05:22:12 [INFO] pipeline.resume_manager: Pipeline run completed: run_20260319_052146
+2026-03-19 05:22:12 [INFO] pipeline.chrome_video_generator: Browser stopped
+2026-03-19 18:41:02 [INFO] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 18:41:02 [INFO] pipeline.scene_scheduler: Schedule: 1 scenes = 1 clips, ~7s total
+2026-03-19 18:41:02 [INFO] pipeline.clip_manager: Loaded 8 clip records
+2026-03-19 18:41:02 [INFO] pipeline.resume_manager: New pipeline run: run_20260319_184102 (1 clips)
+2026-03-19 18:41:02 [INFO] pipeline.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 18:41:04 [INFO] pipeline.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 18:41:05 [INFO] pipeline.chrome_video_generator: Stealth init script registered on context
+2026-03-19 18:41:05 [INFO] pipeline.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 18:41:05 [INFO] pipeline.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 18:41:05 [INFO] pipeline.chrome_video_generator: Generating clip (attempt 1/3): scene1_clip000.mp4
+2026-03-19 18:41:05 [INFO] pipeline.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 18:41:17 [INFO] pipeline.chrome_video_generator: Clicked 'Video' toggle button
+2026-03-19 18:41:30 [INFO] pipeline.chrome_video_generator: Typed prompt (390 chars): A vast frozen river under pale winter light. Workers in heavy wool coats scrape 
+2026-03-19 18:41:31 [INFO] pipeline.chrome_video_generator: Submitted
+2026-03-19 18:41:34 [INFO] pipeline.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 18:41:34 [INFO] pipeline.chrome_video_generator: Video detected via DOM in 0.0s: https://grok.com/backgrounds/supergrok-imagine-light-mode.mp4
+2026-03-19 18:41:34 [INFO] pipeline.chrome_video_generator: Downloaded via JS: scene1_clip000.mp4 (758.9 KB)
+2026-03-19 18:41:34 [INFO] pipeline.chrome_video_generator: ✅ Clip generated: scene1_clip000.mp4 (29.6s)
+2026-03-19 18:41:35 [INFO] pipeline.frame_extractor: Extracted last frame at 7.72s: scene1_clip000_frame_last.jpg (48.31KB)
+2026-03-19 18:41:35 [INFO] pipeline.frame_extractor: Extracted 1 key frames from scene1_clip000.mp4 (duration 8.72s)
+2026-03-19 18:41:35 [INFO] pipeline.video_merger: Merging 8 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 18:42:00 [INFO] pipeline.video_merger: Merged video: final_video.mp4 (14.1 MB)
+2026-03-19 18:42:00 [INFO] pipeline.resume_manager: Pipeline run completed: run_20260319_184102
+2026-03-19 18:42:00 [INFO] pipeline.chrome_video_generator: Browser stopped
+2026-03-19 19:50:39 [INFO] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 19:50:39 [INFO] pipeline.scene_scheduler: Schedule: 1 scenes = 1 clips, ~7s total
+2026-03-19 19:50:39 [INFO] pipeline.clip_manager: Loaded 8 clip records
+2026-03-19 19:50:39 [INFO] pipeline.resume_manager: New pipeline run: run_20260319_195039 (1 clips)
+2026-03-19 19:50:39 [INFO] pipeline.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 19:50:40 [INFO] pipeline.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 19:50:41 [INFO] pipeline.chrome_video_generator: Stealth init script registered on context
+2026-03-19 19:50:41 [INFO] pipeline.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 19:50:41 [INFO] pipeline.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 19:50:41 [INFO] pipeline.chrome_video_generator: Generating clip (attempt 1/3): scene1_clip000.mp4
+2026-03-19 19:50:41 [INFO] pipeline.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 19:51:19 [INFO] pipeline.chrome_video_generator: Clicked 'Video' toggle button
+2026-03-19 19:51:31 [INFO] pipeline.chrome_video_generator: Typed prompt (390 chars): A vast frozen river under pale winter light. Workers in heavy wool coats scrape 
+2026-03-19 19:51:32 [INFO] pipeline.chrome_video_generator: Submitted
+2026-03-19 19:51:35 [INFO] pipeline.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 19:51:35 [INFO] pipeline.chrome_video_generator: Video detected via DOM in 0.0s: https://grok.com/backgrounds/supergrok-imagine-light-mode.mp4
+2026-03-19 19:51:35 [INFO] pipeline.chrome_video_generator: Downloaded via JS: scene1_clip000.mp4 (758.9 KB)
+2026-03-19 19:51:35 [INFO] pipeline.chrome_video_generator: ✅ Clip generated: scene1_clip000.mp4 (53.5s)
+2026-03-19 19:51:35 [INFO] pipeline.frame_extractor: Extracted last frame at 7.72s: scene1_clip000_frame_last.jpg (48.31KB)
+2026-03-19 19:51:35 [INFO] pipeline.frame_extractor: Extracted 1 key frames from scene1_clip000.mp4 (duration 8.72s)
+2026-03-19 19:51:35 [INFO] pipeline.video_merger: Merging 8 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4
+2026-03-19 19:53:09 [INFO] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 19:53:09 [INFO] pipeline.scene_scheduler: Schedule: 1 scenes = 1 clips, ~7s total
+2026-03-19 19:53:09 [INFO] pipeline.clip_manager: Loaded 8 clip records
+2026-03-19 19:53:09 [INFO] pipeline.resume_manager: New pipeline run: run_20260319_195309 (1 clips)
+2026-03-19 19:53:09 [INFO] pipeline.chrome_video_generator: Launching Chrome on CDP port 9222 (headless=False) ...
+2026-03-19 19:53:10 [INFO] pipeline.chrome_video_generator: Chrome CDP ready (took 1s)
+2026-03-19 19:53:11 [INFO] pipeline.chrome_video_generator: Stealth init script registered on context
+2026-03-19 19:53:11 [INFO] pipeline.chrome_video_generator: Playwright connected to Chrome CDP (stealth enabled)
+2026-03-19 19:53:11 [INFO] pipeline.chrome_video_generator: Chrome started, profile: grok_default
+2026-03-19 19:53:11 [INFO] pipeline.chrome_video_generator: Generating clip (attempt 1/3): scene1_clip000.mp4
+2026-03-19 19:53:11 [INFO] pipeline.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 19:54:16 [INFO] pipeline.chrome_video_generator: Selected Video mode via JS
+2026-03-19 19:54:23 [INFO] pipeline.chrome_video_generator: Typed prompt (390 chars): A vast frozen river under pale winter light. Workers in heavy wool coats scrape 
+2026-03-19 19:54:23 [INFO] pipeline.chrome_video_generator: Submitted via Enter key
+2026-03-19 19:54:26 [INFO] pipeline.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 19:54:56 [INFO] pipeline.chrome_video_generator:... waiting for video (30s / 300s)
+2026-03-19 19:55:26 [INFO] pipeline.chrome_video_generator:... waiting for video (60s / 300s)
+2026-03-19 19:55:56 [INFO] pipeline.chrome_video_generator:... waiting for video (90s / 300s)
+2026-03-19 19:56:26 [INFO] pipeline.chrome_video_generator:... waiting for video (120s / 300s)
+2026-03-19 19:56:56 [INFO] pipeline.chrome_video_generator:... waiting for video (150s / 300s)
+2026-03-19 19:57:26 [INFO] pipeline.chrome_video_generator:... waiting for video (180s / 300s)
+2026-03-19 19:57:56 [INFO] pipeline.chrome_video_generator:... waiting for video (210s / 300s)
+2026-03-19 19:58:26 [INFO] pipeline.chrome_video_generator:... waiting for video (240s / 300s)
+2026-03-19 19:58:56 [INFO] pipeline.chrome_video_generator:... waiting for video (270s / 300s)
+2026-03-19 19:59:26 [ERROR   ] pipeline.chrome_video_generator: Timed out after 300s
+2026-03-19 19:59:26 [WARNING ] pipeline.chrome_video_generator: Attempt 1: Video generation timed out
+2026-03-19 19:59:36 [INFO] pipeline.chrome_video_generator: Generating clip (attempt 2/3): scene1_clip000.mp4
+2026-03-19 19:59:36 [INFO] pipeline.chrome_video_generator: Navigating to https://grok.com/imagine
+2026-03-19 20:00:41 [INFO] pipeline.chrome_video_generator: Selected Video mode via JS
+2026-03-19 20:00:47 [INFO] pipeline.chrome_video_generator: Typed prompt (390 chars): A vast frozen river under pale winter light. Workers in heavy wool coats scrape 
+2026-03-19 20:00:47 [INFO] pipeline.chrome_video_generator: Submitted via Enter key
+2026-03-19 20:00:50 [INFO] pipeline.chrome_video_generator: Waiting for new video (event-driven, timeout: 300s)...
+2026-03-19 20:01:21 [INFO] pipeline.chrome_video_generator:... waiting for video (30s / 300s)
+2026-03-19 20:01:51 [INFO] pipeline.chrome_video_generator:... waiting for video (60s / 300s)
+2026-03-19 20:02:20 [INFO] pipeline.chrome_video_generator:... waiting for video (90s / 300s)
+2026-03-19 20:02:21 [INFO] pipeline.chrome_video_generator: Browser stopped
+2026-03-19 23:14:57 [INFO] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast frozen river under pale winter light. Workers in heav
+2026-03-19 23:14:57 [INFO] pipeline.scene_scheduler: Schedule: 1 scenes = 1 clips, ~7s total
+2026-03-19 23:14:57 [INFO] pipeline.clip_manager: Loaded 8 clip records
+2026-03-19 23:14:57 [INFO] pipeline.resume_manager: New pipeline run: run_20260319_231457 (1 clips)
+2026-03-19 23:14:58 [INFO] pipeline.g4f_video_generator: G4fVideoGenerator initialized: model=search, available=['search', 'sora']
+2026-03-19 23:14:58 [INFO] pipeline.video_generator_factory: Created G4fVideoGenerator (model=)
+2026-03-19 23:14:58 [INFO] pipeline.g4f_video_generator: g4f generating clip: scene1_clip000.mp4 (model=search)
+2026-03-19 23:14:58 [INFO] pipeline.g4f_video_generator:Submitting to g4f API (attempt 1)...
+2026-03-19 23:14:58 [WARNING ] d.g4f_video_generator: Generation failed (attempt 1/3): Cannot connect to host home.g4f.dev:443 ssl:default [Name or service not known] - retrying in 10s...
+2026-03-19 23:15:08 [INFO] d.g4f_video_generator:Submitting to g4f API (attempt 2)...
+2026-03-19 23:15:08 [WARNING ] d.g4f_video_generator: Generation failed (attempt 2/3): Cannot connect to host home.g4f.dev:443 ssl:default [Name or service not known] - retrying in 10s...
+2026-03-19 23:15:18 [INFO] d.g4f_video_generator:Submitting to g4f API (attempt 3)...
+2026-03-19 23:15:18 [INFO] d.video_merger: Merging 7 clips → /home/aoutifra/Desktop/yt/output/final_video.mp4

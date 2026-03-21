@@ -2,13 +2,13 @@
 """
 main.py — Cinematic video generation pipeline.
 
-Reads prompt.json, generates video clips via Grok's /imagine page,
+Reads prompt.json, generates video clips via Arena.ai's /video page,
 extracts key frames for visual continuity, and merges everything
 into a final video.
 
 Usage:
     python main.py               # Normal run (resume-aware)
-    python main.py --auth        # Authenticate with Grok first
+    python main.py --auth        # Authenticate with Arena.ai first
     python main.py --fresh       # Start fresh (ignore resume state)
 """
 
@@ -18,7 +18,7 @@ import logging
 import argparse
 from pathlib import Path
 
-# ── Pipeline imports ─────────────────────────────────────────────────
+# -- Pipeline imports --
 from pipeline.config import (
     PROJECT_ROOT, get_config, CLIPS_DIR, FRAMES_DIR, OUTPUT_DIR,
     CLIP_DURATION,
@@ -30,27 +30,37 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.chrome_video_generator import ChromeVideoGenerator
+from pipeline.arena_video_generator import ArenaVideoGenerator
+from pipeline.video_generator_factory import create_video_generator
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
 from pipeline.account_manager import AccountManager
+from pipeline.arena_account_manager import ArenaAccountManager
 from pipeline.grok_account_bootstrap import GrokAccountBootstrapper
+from pipeline.arena_account_bootstrap import ArenaAccountBootstrapper
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
-    parser.add_argument("--auth", action="store_true", help="Authenticate with Grok")
+    parser.add_argument("--auth", action="store_true", help="Authenticate with video backend")
     parser.add_argument(
         "--auto-create-accounts",
         type=int,
         default=0,
-        help="Automatically create N Grok accounts using temp mail and save reusable cookies",
+        help="Automatically create N accounts using temp mail and save reusable cookies",
     )
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
     parser.add_argument("--headless", action="store_true", help="Run browser headless")
     parser.add_argument("--profile", default=None, help="Chrome profile name")
+    parser.add_argument(
+        "--backend",
+        choices=["arena", "chrome", "g4f", "veo3"],
+        default=None,
+        help="Video generation backend (default: from config.json)",
+    )
     return parser.parse_args()
 
 
@@ -58,53 +68,108 @@ def main():
     args = parse_args()
     config = get_config()
 
-    # ── Logging ──────────────────────────────────────────────────────
+    # -- Logging --
     logger = setup_logging(
         log_file=PROJECT_ROOT / "pipeline.log",
         level="INFO",
     )
     logger = logging.getLogger("pipeline.main")
-    account_mgr = AccountManager(PROJECT_ROOT / "credentials")
 
-    # ── Auth mode ────────────────────────────────────────────────────
+    # -- Account managers --
+    grok_account_mgr = AccountManager(PROJECT_ROOT / "credentials")
+    arena_account_mgr = ArenaAccountManager(PROJECT_ROOT / "credentials")
+
+    # Determine backend
+    backend = args.backend or config.get("video_backend", "arena")
+
+    # -- Auth mode --
     if args.auth:
-        gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-            headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
-            cdp_host=config.get("cdp_host", "127.0.0.1"),
-            cdp_port=config.get("cdp_port", 9222),
-        )
-        gen.authenticate()
+        if backend == "arena":
+            gen = ArenaVideoGenerator(
+                profile_name=args.profile or config.get("arena_profile", "arena_default"),
+                headless=False,
+                arena_url=config.get("arena_url", "https://arena.ai"),
+                cdp_host=config.get("cdp_host", "127.0.0.1"),
+                cdp_port=config.get("cdp_port", 9222),
+            )
+            gen.authenticate()
+        elif backend == "chrome":
+            gen = ChromeVideoGenerator(
+                profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+                headless=False,
+                grok_url=config.get("grok_url", "https://grok.com"),
+                cdp_host=config.get("cdp_host", "127.0.0.1"),
+                cdp_port=config.get("cdp_port", 9222),
+            )
+            gen.authenticate()
+        else:
+            logger.error("--auth only works with arena or chrome backend (current: %s)", backend)
+            sys.exit(1)
         return
 
+    # -- Auto-create accounts mode --
     if args.auto_create_accounts > 0:
-        gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-            headless=False,
-            grok_url=config.get("grok_url", "https://grok.com"),
-            timeout=config.get("generation_timeout", 300),
-            max_retries=config.get("max_retries", 3),
-            download_dir=str(CLIPS_DIR),
-            cdp_host=config.get("cdp_host", "127.0.0.1"),
-            cdp_port=config.get("cdp_port", 9222),
-            docker_chrome=config.get("docker_chrome", False),
-        )
-        created = []
-        try:
-            bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
-            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
-        finally:
-            gen.stop_browser()
+        if backend == "arena":
+            gen = ArenaVideoGenerator(
+                profile_name=args.profile or config.get("arena_profile", "arena_default"),
+                headless=False,
+                arena_url=config.get("arena_url", "https://arena.ai"),
+                timeout=config.get("generation_timeout", 300),
+                max_retries=config.get("max_retries", 3),
+                download_dir=str(CLIPS_DIR),
+                cdp_host=config.get("cdp_host", "127.0.0.1"),
+                cdp_port=config.get("cdp_port", 9222),
+                docker_chrome=config.get("docker_chrome", False),
+            )
+            created = []
+            try:
+                bootstrapper = ArenaAccountBootstrapper(arena_account_mgr, gen)
+                created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
+            finally:
+                gen.stop_browser()
 
-        logger.info(
-            "Auto account bootstrap finished: %d/%d created",
-            len(created),
-            args.auto_create_accounts,
-        )
+            logger.info(
+                "Auto account bootstrap finished: %d/%d Arena accounts created",
+                len(created),
+                args.auto_create_accounts,
+            )
+        elif backend == "chrome":
+            gen = ChromeVideoGenerator(
+                profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+                headless=False,
+                grok_url=config.get("grok_url", "https://grok.com"),
+                timeout=config.get("generation_timeout", 300),
+                max_retries=config.get("max_retries", 3),
+                download_dir=str(CLIPS_DIR),
+                cdp_host=config.get("cdp_host", "127.0.0.1"),
+                cdp_port=config.get("cdp_port", 9222),
+                docker_chrome=config.get("docker_chrome", False),
+            )
+            created = []
+            try:
+                bootstrapper = GrokAccountBootstrapper(grok_account_mgr, gen)
+                created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
+            finally:
+                gen.stop_browser()
+
+            logger.info(
+                "Auto account bootstrap finished: %d/%d Grok accounts created",
+                len(created),
+                args.auto_create_accounts,
+            )
+        else:
+            logger.error("--auto-create-accounts only works with arena or chrome backend")
+            sys.exit(1)
+
         if created:
             logger.info("Created accounts: %s", ", ".join(created))
         return
+
+    # -- Select account manager based on backend --
+    if backend == "arena":
+        account_mgr = arena_account_mgr
+    else:
+        account_mgr = grok_account_mgr
 
     # ── Preflight ────────────────────────────────────────────────────
     if not check_ffmpeg():
@@ -157,33 +222,38 @@ def main():
 
     progress = ProgressTracker(schedule.total_clips, logging.getLogger("pipeline.progress"))
 
-    # ── Generator ────────────────────────────────────────────────────
-    generator = ChromeVideoGenerator(
-        profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-        headless=args.headless or config.get("chrome_headless", False),
-        grok_url=config.get("grok_url", "https://grok.com"),
-        timeout=config.get("generation_timeout", 300),
-        max_retries=config.get("max_retries", 3),
+    # -- Generator --
+    logger.info("Using video backend: %s", backend)
+
+    # Use appropriate profile based on backend
+    if backend == "arena":
+        profile_name = args.profile or config.get("arena_profile", "arena_default")
+        headless = args.headless or config.get("arena_headless", False)
+    else:
+        profile_name = args.profile or config.get("chrome_profile", "grok_default")
+        headless = args.headless or config.get("chrome_headless", False)
+
+    generator = create_video_generator(
+        backend=backend,
+        profile_name=profile_name,
+        headless=headless,
         download_dir=str(CLIPS_DIR),
-        cdp_host=config.get("cdp_host", "127.0.0.1"),
-        cdp_port=config.get("cdp_port", 9222),
-        docker_chrome=config.get("docker_chrome", False),
     )
 
-    # ── Generate ─────────────────────────────────────────────────────
+    # -- Generate --
     try:
         generator.start_browser()
 
         current_account = account_mgr.get_current_account()
         if current_account and current_account.cookies:
             if generator.apply_account_cookies(current_account.cookies):
-                logger.info("Using saved Grok account: %s", current_account.name)
+                logger.info("Using saved account: %s", current_account.name)
             else:
                 logger.warning("Failed to apply cookies for account '%s'", current_account.name)
         elif account_mgr.account_count() > 0:
             logger.warning("Accounts exist but current account has no cookies")
         else:
-            logger.info("No saved Grok accounts found; using profile session auth")
+            logger.info("No saved accounts found; using profile session auth")
 
         previous_summary = ""
         last_frame_paths: list[str] = []

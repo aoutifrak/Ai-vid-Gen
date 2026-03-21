@@ -13,7 +13,7 @@ services:
       - ./data/temp_clips:/home/chrome/downloads
     environment:
       - CDP_PORT=9222
-      - HEADLESS=true
+      - HEADLESS=trueis not logged in and not typing the prompt
     shm_size: "2gb"
     restart: unless-stopped
     healthcheck:

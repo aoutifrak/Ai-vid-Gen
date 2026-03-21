@@ -1,146 +1,194 @@
 [
-{
-"scene_id": 1,
-"continuous_with_previous": false,
-"description": "Quiet nighttime city street with wet pavement reflecting dim yellow streetlights. A small dog slowly walks along the sidewalk, his paws tapping softly. His loose collar tag clinks faintly as rain puddles shimmer around him.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Small dog walking slowly along sidewalk",
-"Light rain droplets falling into puddles",
-"Collar tag swinging slightly with each step"
-],
-"camera_effects": [
-"Slow cinematic tracking shot following dog",
-"Low ground-level framing"
-],
-"style": "soft cinematic animation",
-"emotion_tone": "lonely and reflective"
-},
-"audio_guide": {
-"background_music": "soft emotional piano",
-"sound_effects": "gentle rain and faint collar tag clink"
-},
-"narration": "A small dog wanders along a quiet street. His paws tap softly against wet pavement. His collar hangs loose, tag clinking faintly with every step. The night air smells of rain and distant food carts."
-},
-{
-"scene_id": 2,
-"continuous_with_previous": true,
-"description": "The dog suddenly pauses in the middle of the sidewalk under a glowing streetlight. His ears lift sharply as he listens toward the distant street.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog stopping suddenly",
-"Ears lifting alertly",
-"Tail twitching slightly"
-],
-"camera_effects": [
-"Slow push-in toward dog's face",
-"Shallow depth of field"
-],
-"style": "emotional character focus",
-"emotion_tone": "hopeful suspense"
-},
-"audio_guide": {
-"background_music": "light suspenseful tones",
-"sound_effects": "distant car door closing"
-},
-"narration": "He stops. Ears lift. Somewhere far away, a car door shuts. For a moment he waits, tail twitching, hoping it is the familiar sound of home. But the street stays empty."
-},
-{
-"scene_id": 3,
-"continuous_with_previous": true,
-"description": "The dog lowers his nose and begins slowly sniffing along the sidewalk. Warm light from a nearby bakery window glows softly while his shadow stretches across the pavement.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog sniffing the ground while walking slowly",
-"Soft bakery light flickering in window",
-"Dog shadow stretching across pavement"
-],
-"camera_effects": [
-"Side tracking shot following dog",
-"Low-angle cinematic framing"
-],
-"style": "soft atmospheric realism",
-"emotion_tone": "searching and uncertain"
-},
-"audio_guide": {
-"background_music": "quiet ambient piano",
-"sound_effects": "soft sniffing and distant city ambience"
-},
-"narration": "The dog moves again, nose close to the ground. He follows faint scents—bread from a bakery, damp grass, the fading trail of many strangers. Streetlights glow above him, stretching his small shadow across the sidewalk."
-},
-{
-"scene_id": 4,
-"continuous_with_previous": true,
-"description": "Cold wind blows through the street. The small dog curls beside a closed shop door, shivering slightly while distant footsteps approach from down the sidewalk.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog curling beside door",
-"Light wind moving fur and loose paper",
-"Distant human silhouette approaching"
-],
-"camera_effects": [
-"Slow zoom from wide shot toward dog",
-"Soft vignette lighting"
-],
-"style": "dramatic emotional animation",
-"emotion_tone": "vulnerable but hopeful"
-},
-"audio_guide": {
-"background_music": "soft emotional strings",
-"sound_effects": "cold wind and approaching footsteps"
-},
-"narration": "A cold breeze passes. He curls briefly beside a shop door, shivering. Footsteps approach. The dog lifts his head, hopeful eyes watching the stranger."
-},
-{
-"scene_id": 5,
-"continuous_with_previous": true,
-"description": "A stranger slowly kneels beside the dog on the sidewalk. A gentle hand reaches forward as the dog cautiously leans closer to sniff.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Person kneeling slowly",
-"Hand extending carefully toward dog",
-"Dog stepping forward to sniff"
-],
-"camera_effects": [
-"Close-up shot of dog and hand",
-"Slow emotional push-in"
-],
-"style": "warm character interaction",
-"emotion_tone": "gentle trust"
-},
-"audio_guide": {
-"background_music": "soft hopeful piano notes",
-"sound_effects": "collar tag rattling softly"
-},
-"narration": "The person kneels slowly. A hand reaches out. The dog hesitates… then inches forward, sniffing. The tag on his collar rattles softly."
-},
-{
-"scene_id": 6,
-"continuous_with_previous": true,
-"description": "Under the streetlight the stranger reads the dog's collar tag while pulling out a phone. The dog looks up as his tail slowly begins wagging.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Person reading the collar tag",
-"Phone being pulled from pocket",
-"Dog tail slowly wagging"
-],
-"camera_effects": [
-"Gentle upward tilt toward dog's hopeful face",
-"Soft fade-out ending"
-],
-"style": "warm cinematic closing",
-"emotion_tone": "hopeful resolution"
-},
-"audio_guide": {
-"background_music": "warm uplifting piano resolution",
-"sound_effects": "soft rain and quiet tail wag movement"
-},
-"narration": "The stranger reads the name on the tag, pulls out a phone… and the dog’s tail begins to wag."
-}
+    {
+        "scene_id": 1,
+        "continuous_with_previous": false,
+        "description": "A vast frozen river under pale winter light. Workers in heavy wool coats scrape snow away, revealing thick blue ice beneath their boots.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Men pushing wide scrapers across ice",
+                "Snow being cleared in long strips",
+                "Workers inspecting exposed ice surface"
+            ],
+            "camera_effects": [
+                "Wide establishing shot",
+                "Slow lateral pan across workers"
+            ],
+            "style": "historical cinematic realism",
+            "emotion_tone": "focused and methodical"
+        },
+        "audio_guide": {
+            "background_music": "low ambient strings",
+            "sound_effects": "scraping snow and distant wind"
+        },
+        "narration": "Men clear the river first. Wide blades scrape away snow, exposing dense blue ice. The surface must be clean. Thickness must be seen. Every step decides what can be cut."
+    },
+    {
+        "scene_id": 2,
+        "continuous_with_previous": true,
+        "description": "A horse pulls a metal scoring plow across the ice, carving long straight grooves that form a precise grid.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Horse pulling scoring plow",
+                "Blade carving parallel lines",
+                "Workers guiding direction"
+            ],
+            "camera_effects": [
+                "Tracking shot following plow",
+                "Top-down angle revealing grid pattern"
+            ],
+            "style": "industrial historical detail",
+            "emotion_tone": "systematic precision"
+        },
+        "audio_guide": {
+            "background_music": "steady rhythmic tones",
+            "sound_effects": "metal blade cutting ice, horse steps"
+        },
+        "narration": "A plow scores the surface. Long lines first, then crossing cuts. The grid forms slowly. Each square marks a future block. Precision now saves effort later."
+    },
+    {
+        "scene_id": 3,
+        "continuous_with_previous": true,
+        "description": "Two men use a long hand saw, cutting deep into the ice along the scored lines as water seeps into the cut.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Two men sawing back and forth",
+                "Water seeping into cuts",
+                "Ice cracking along seams"
+            ],
+            "camera_effects": [
+                "Close-up on saw teeth",
+                "Slow push-in on cracking ice"
+            ],
+            "style": "gritty tactile realism",
+            "emotion_tone": "laborious intensity"
+        },
+        "audio_guide": {
+            "background_music": "subtle tension strings",
+            "sound_effects": "saw scraping ice, muffled cracking"
+        },
+        "narration": "Hand saws follow the grooves. Steel teeth bite deeper with every pass. Water seeps up and freezes along the edges. The final cut loosens the block with a dull crack."
+    },
+    {
+        "scene_id": 4,
+        "continuous_with_previous": true,
+        "description": "Large ice blocks float in narrow channels as workers guide them with long poles toward a wooden ramp.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Ice blocks floating in channels",
+                "Workers pushing with poles",
+                "Blocks sliding toward ramp"
+            ],
+            "camera_effects": [
+                "Side tracking shot along channel",
+                "Low angle near water level"
+            ],
+            "style": "cold atmospheric realism",
+            "emotion_tone": "controlled movement"
+        },
+        "audio_guide": {
+            "background_music": "soft flowing tones",
+            "sound_effects": "water movement and wood creaks"
+        },
+        "narration": "Freed blocks drift into narrow channels. Poles guide them forward. The river becomes a moving path. Each block slides toward the waiting ramp."
+    },
+    {
+        "scene_id": 5,
+        "continuous_with_previous": true,
+        "description": "A mechanical conveyor lifts heavy ice blocks upward into a wooden icehouse, dripping water as they rise.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Conveyor chain lifting blocks",
+                "Water dripping from ice",
+                "Workers guiding blocks inside"
+            ],
+            "camera_effects": [
+                "Upward tracking following block",
+                "Interior transition into icehouse"
+            ],
+            "style": "industrial era machinery",
+            "emotion_tone": "efficient motion"
+        },
+        "audio_guide": {
+            "background_music": "steady mechanical rhythm",
+            "sound_effects": "chain clanking, dripping water"
+        },
+        "narration": "A chain conveyor lifts each block. Iron teeth grip and pull upward. Meltwater drips away. Inside, the air grows colder as the ice enters storage."
+    },
+    {
+        "scene_id": 6,
+        "continuous_with_previous": true,
+        "description": "Inside a large wooden icehouse, workers stack blocks tightly, packing sawdust between layers to insulate them.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Workers stacking ice blocks tightly",
+                "Sawdust being spread between layers",
+                "Blocks forming a massive stack"
+            ],
+            "camera_effects": [
+                "Slow pan across stacked ice",
+                "Close-up on sawdust filling gaps"
+            ],
+            "style": "warm wood and cold contrast",
+            "emotion_tone": "careful preservation"
+        },
+        "audio_guide": {
+            "background_music": "low quiet tones",
+            "sound_effects": "soft crunch of sawdust"
+        },
+        "narration": "Blocks are stacked with no gaps. Sawdust fills every space. It traps the cold, slows the melt. Poor packing wastes ice. Tight packing preserves it for months."
+    },
+    {
+        "scene_id": 7,
+        "continuous_with_previous": true,
+        "description": "Ice blocks are loaded into insulated railcars and then transferred into the dark cargo hold of a wooden ship.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Workers loading blocks into railcars",
+                "Ice sliding down chutes into ship hold",
+                "Hatches closing tightly"
+            ],
+            "camera_effects": [
+                "Wide shot of dock activity",
+                "Fade into dark ship interior"
+            ],
+            "style": "maritime historical realism",
+            "emotion_tone": "transition and scale"
+        },
+        "audio_guide": {
+            "background_music": "slow deep tones",
+            "sound_effects": "wood creaking, distant waves"
+        },
+        "narration": "The ice travels by rail, then by ship. Holds are lined with insulation. Blocks are packed tight again. Darkness and pressure hold the cold as the journey begins."
+    },
+    {
+        "scene_id": 8,
+        "continuous_with_previous": true,
+        "description": "Inside the ship’s dark hold, stacked ice slowly melts at the edges as water trickles toward the bilge.",
+        "reference_image": "attached",
+        "animation_instructions": {
+            "main_actions": [
+                "Water dripping from ice edges",
+                "Slow settling of blocks",
+                "Trickle flowing toward bilge"
+            ],
+            "camera_effects": [
+                "Close-up on melting edges",
+                "Slow fade into darkness"
+            ],
+            "style": "dark atmospheric realism",
+            "emotion_tone": "fragile endurance"
+        },
+        "audio_guide": {
+            "background_music": "soft fading ambient tones",
+            "sound_effects": "dripping water echo"
+        },
+        "narration": "Below deck, the ice begins to change. Edges soften. Water drips and gathers below. Every drop lost is part of the cargo… as the blocks slowly settle closer together."
+    }
 ]

@@ -5,7 +5,12 @@ python-dotenv
 # Browser automation (Chrome + Playwright)
 playwright
 
-Generating
+# API server
+fastapi
+uvicorn[standard]
+pydantic
+websockets
+
 # Video processing
 ffmpeg-python
 opencv-python
@@ -28,4 +33,7 @@ requests
 
 # Free reCAPTCHA audio solver support
 SpeechRecognition
+
+# g4f (GPT4Free) - free video generation
+g4f
 

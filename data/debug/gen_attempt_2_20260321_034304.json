@@ -1,0 +1,151 @@
+{
+  "timestamp": "20260321_034304",
+  "prefix": "gen_attempt_2",
+  "url": "https://arena.ai/video",
+  "state": "VIDEO_PAGE_LOGGED_OUT",
+  "state_history": [
+    {
+      "state": "HOMEPAGE_LOGGED_OUT",
+      "url": "https://arena.ai/",
+      "time": 1774064573.0578928
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774064578.2030203
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774064584.185107
+    }
+  ],
+  "error": {
+    "type": "RuntimeError",
+    "message": "Not logged in - need to apply cookies first"
+  },
+  "html_file": "/home/aoutifra/Desktop/yt/data/debug/gen_attempt_2_20260321_034304.html",
+  "screenshot_file": "/home/aoutifra/Desktop/yt/data/debug/gen_attempt_2_20260321_034304.png",
+  "visible_buttons": [
+    {
+      "text": "",
+      "class": "hover:after:bg-sidebar-border absolute inset-y-0 z-50 hidden w-4 -translate-x-1/2 transition-all ease-linear after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] group-data-[side=left]:-right-4 group-data-[side=right]:left-0 sm:flex [[data-side=left]_&]:cursor-w-resize [[data-side=right]_&]:cursor-e-resize [[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize group-data-[collapsible=offcanvas]:hover:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full [[data-side=left][data-collapsible=offcanvas]_&]:-right-2 [[data-side=right][data-collapsible=offcanvas]_&]:-left-2",
+      "id": "",
+      "ariaLabel": "Toggle Sidebar",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "group/toggle-btn hover:bg-sidebar-accent flex size-8 items-center justify-center rounded-lg transition-colors",
+      "id": "",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "hover:after:bg-sidebar-border flex-1 cursor-e-resize transition-all ease-linear after:absolute after:inset-y-0 after:right-[-2px] after:w-[1px]",
+      "id": "",
+      "ariaLabel": "Expand sidebar",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "p-2",
+      "id": "",
+      "ariaLabel": "Privacy and legal",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "text-text-secondary hover:text-text-primary shrink-0",
+      "id": "",
+      "ariaLabel": "Dismiss banner",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "Battle Mode",
+      "class": "border-border text-header-secondary hover:text-header-primary data-[state=open]:text-text-tertiary ring-offset-background placeholder:text-muted-foreground focus:ring-ring group flex items-center justify-between whitespace-nowrap rounded-md border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:block [&>span]:truncate h-[29px] w-[280px] max-w-max border-none",
+      "id": "",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "Login",
+      "class": "inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ring-offset-2 focus-visible:ring-offset-surface-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 px-4 py-2 text-sm text-text-interactive-inverted bg-header-primary hover:bg-header-primary/90 rounded-[4px] font-normal",
+      "id": "",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "Add files",
+      "class": "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ring-offset-2 focus-visible:ring-offset-surface-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 h-8 w-8 text-interactive-active border border-border-faint bg-transparent hover:text-interactive-normal hover:bg-surface-secondary active:text-text-tertiary rounded-[4px] font-normal touch-hitbox hover:!bg-interactive-normal/10 hover:!border-interactive-normal/10 hover:!text-interactive-active relative transition-colors duration-150 ease-out active:transition-transform active:duration-75 sm:w-auto sm:gap-1 sm:pl-2 sm:pr-2.5",
+      "id": "",
+      "ariaLabel": "Add files and more",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "Video",
+      "class": "inline-flex items-center justify-center whitespace-nowrap text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ring-offset-2 focus-visible:ring-offset-surface-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 border active:text-text-tertiary font-normal touch-hitbox group/modality-button relative h-8 rounded-md p-0 transition-colors duration-150 ease-out active:transition-transform active:duration-75 text-interactive-active bg-surface-tertiary border-border-medium hover:bg-surface-raised-alt hover:text-interactive-active px-2 w-auto gap-1.5",
+      "id": "",
+      "ariaLabel": "Video",
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "text-interactive-normal hover:text-interactive-active focus-visible:text-interactive-active flex cursor-pointer select-none items-center justify-center transition-colors duration-200 rounded-md p-2",
+      "id": "",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "",
+      "class": "inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ring-offset-2 focus-visible:ring-offset-surface-primary disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 h-8 w-8 active:bg-interactive-cta-active opacity-50 pointer-events-none rounded-[4px] font-normal touch-hitbox border-border-medium text-interactive-active hover:bg-surface-raised border bg-transparent",
+      "id": "",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": true
+    }
+  ],
+  "visible_inputs": [
+    {
+      "tagName": "TEXTAREA",
+      "type": "textarea",
+      "placeholder": "Describe your video\u2026",
+      "id": "",
+      "name": "message",
+      "class": "box-border w-full flex-none resize-none focus:outline-none active:outline-none placeholder:text-text-placeholder bg-surface-secondary max-h-[40vh] p-1 md:p-3"
+    },
+    {
+      "tagName": "TEXTAREA",
+      "type": "textarea",
+      "placeholder": "",
+      "id": "",
+      "name": "",
+      "class": ""
+    }
+  ],
+  "iframes": [
+    {
+      "src": "https://www.google.com/recaptcha/enterprise/anchor?ar=1&k=6Led_uYrAAAAAKjxDIF58fgFtX3t8loNAK85bW9I&co=aHR0cHM6Ly9hcmVuYS5haTo0NDM.&hl=en&v=qm3PSRIx10pekcnS9DjGnjPW&size=invisible&anchor-ms=20000&execute-ms=30000&cb=82een9iswn7a",
+      "title": "reCAPTCHA",
+      "id": "",
+      "name": "a-jrl9ac7ztfmx"
+    },
+    {
+      "src": "",
+      "title": "",
+      "id": "",
+      "name": ""
+    }
+  ]
+}
