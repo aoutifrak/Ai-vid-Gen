@@ -513,10 +513,12 @@ class ChromeVideoGenerator:
         page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
+        self._dismiss_imagine_popups(page)
         try:
             page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
         except Exception:
             logger.warning("Prompt input not found (URL: %s)", page.url)
+        self._dismiss_imagine_popups(page)
         self._known_video_urls = self._get_all_video_urls(page)
         self._on_imagine = True
 
@@ -639,6 +641,65 @@ class ChromeVideoGenerator:
                     return
             except Exception:
                 continue
+
+    def _dismiss_imagine_popups(self, page) -> bool:
+        """Best-effort close for popups/dialogs that block interactions on /imagine."""
+        dismissed = False
+
+        for sel in [
+            'button[aria-label="Close"]',
+            'button[aria-label="Dismiss"]',
+            'button[aria-label="Not now"]',
+            'button[aria-label="No thanks"]',
+            'button:has-text("Close")',
+            'button:has-text("Dismiss")',
+            'button:has-text("Not now")',
+            'button:has-text("No thanks")',
+            'button:has-text("Skip")',
+            '[role="dialog"] button[aria-label*="close" i]',
+        ]:
+            try:
+                btn = page.query_selector(sel)
+                if btn and btn.is_visible() and btn.is_enabled():
+                    btn.click()
+                    dismissed = True
+                    time.sleep(0.2)
+            except Exception:
+                continue
+
+        try:
+            clicked = page.evaluate("""() => {
+                const closeHints = ['close', 'dismiss', 'not now', 'no thanks', 'skip', 'later'];
+                const nodes = document.querySelectorAll('button, [role="button"], [aria-label]');
+                let count = 0;
+                for (const el of nodes) {
+                    const aria = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                    const txt = (el.textContent || '').trim().toLowerCase();
+                    const all = `${aria} ${txt}`;
+                    if (!all) continue;
+                    if (!closeHints.some(h => all.includes(h))) continue;
+                    const r = el.getBoundingClientRect();
+                    if (r.width <= 0 || r.height <= 0) continue;
+                    try {
+                        el.click();
+                        count += 1;
+                    } catch (_) {}
+                }
+                return count;
+            }""")
+            if clicked:
+                dismissed = True
+        except Exception:
+            pass
+
+        if dismissed:
+            logger.info("Dismissed blocking popup(s) on /imagine")
+            try:
+                page.keyboard.press("Escape")
+            except Exception:
+                pass
+            time.sleep(0.3)
+        return dismissed
 
     # ── Login detection ──────────────────────────────────────────────
 
@@ -763,6 +824,7 @@ class ChromeVideoGenerator:
     # ── Prompt fill & submit ─────────────────────────────────────────
 
     def _fill_and_submit(self, page, prompt_text: str):
+        self._dismiss_imagine_popups(page)
         inp = page.query_selector('[contenteditable="true"].tiptap')
         if not inp or not inp.is_visible():
             inp = page.query_selector('[contenteditable="true"]')
@@ -929,6 +991,7 @@ class ChromeVideoGenerator:
                 # Click "Make video" button if it appears
                 if not make_video_clicked:
                     try:
+                        self._dismiss_imagine_popups(page)
                         if self._check_and_click_make_video(page):
                             make_video_clicked = True
                             before_urls = self._get_all_video_urls(page)
