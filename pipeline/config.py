@@ -2,8 +2,7 @@
 config.py — Central configuration for the cinematic video generation pipeline.
 
 Provides PROJECT_ROOT and loads config.json for pipeline settings.
-Legacy .env values are preserved for backward compatibility with
-existing modules (uploaders, etc.) that may still reference them.
+Legacy .env values are preserved for older modules (uploaders, etc.).
 """
 
 import os
@@ -39,8 +38,8 @@ def get_config() -> dict:
         "transition_duration": 2,
         "temp_dir": "data/temp_clips",
         "frames_dir": "data/frames",
-        "grok_url": "https://arena.ai",
-        "grok_model": "grok-3",
+        "arena_url": "https://arena.ai",
+        "arena_model": "arena-3",
         "chrome_headless": True,
         "chrome_profile": "arena_default",
         "docker_chrome": False,
@@ -55,6 +54,7 @@ def get_config() -> dict:
         with open(_CONFIG_FILE, "r") as f:
             data = json.load(f)
         defaults.update(data)
+
     _config_cache = defaults
     return defaults
 

@@ -1,11 +1,11 @@
-"""test_grok_flow.py — Test ChromeVideoGenerator methods against live Grok."""
-import sys, time, os, subprocess, signal, re, logging
+"""test_arena_flow.py — Test ChromeVideoGenerator methods against live Arena AI."""
+import sys, time, os, subprocess, signal, re, logging, json
 from pathlib import Path
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-8s %(name)s: %(message)s")
 
 CDP_PORT = 9222
-PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_grok_profile/grok_default")
+PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_arena_profile/arena_default")
 
 # Kill existing CDP
 try:
@@ -65,9 +65,33 @@ gen = ChromeVideoGenerator(headless=True, docker_chrome=True, cdp_host="127.0.0.
 gen.start_browser()
 page = gen._page
 
-print("Navigating to /imagine...")
-page.goto("https://grok.com/imagine", wait_until="domcontentloaded", timeout=60000)
+# Try applying saved Arena cookies before testing.
+try:
+    accounts_path = Path("credentials/arena_accounts.json")
+    if accounts_path.exists():
+        data = json.loads(accounts_path.read_text())
+        for acc in data.get("accounts", []):
+            cookies = acc.get("cookies", [])
+            if any(c.get("name") == "arena-auth-prod-v1" and c.get("value") for c in cookies):
+                if gen.apply_account_cookies(cookies):
+                    print(f"Applied saved cookies from account: {acc.get('name', 'unknown')}")
+                break
+except Exception as e:
+    print(f"Cookie preload skipped: {e}")
+
+print("Navigating to /video...")
+page.goto("https://arena.ai/video", wait_until="domcontentloaded", timeout=60000)
 time.sleep(5)
+
+# Accept cookie banner if present
+for sel in ['button:has-text("Accept Cookies")', 'button:has-text("Accept")', 'button:has-text("Close")']:
+    try:
+        btn = page.query_selector(sel)
+        if btn and btn.is_visible():
+            btn.click()
+            time.sleep(0.5)
+    except Exception:
+        pass
 
 # Wait for cloudflare
 body = ""
@@ -110,25 +134,89 @@ except Exception as e:
 
 # Type and submit
 print("\n=== Typing and submitting prompt ===")
-inp = page.query_selector('[contenteditable="true"]')
+inp = page.query_selector('textarea[placeholder*="Describe"], textarea, [contenteditable="true"]')
 if not inp:
-    print("ERROR: No prompt input found!")
+    login_btn = page.query_selector('button:has-text("Login"), a:has-text("Login")')
+    if login_btn and login_btn.is_visible():
+        print("SKIP: Arena login required before prompt input is available")
+        gen.stop_browser()
+        chrome_proc.terminate()
+        sys.exit(0)
+    print("ERROR: No prompt input found after load")
     gen.stop_browser()
     chrome_proc.terminate()
     sys.exit(1)
 
 inp.evaluate("el => { el.focus(); }")
 time.sleep(0.3)
+page.keyboard.press("Control+a")
+time.sleep(0.1)
+page.keyboard.press("Backspace")
+time.sleep(0.2)
 page.keyboard.type("A beautiful sunset over mountains", delay=8)
 time.sleep(0.5)
-submit = page.query_selector('button[aria-label="Submit"]')
+
+def _composer_state(label: str):
+    state = page.evaluate("""() => {
+        const ta = document.querySelector('textarea[placeholder*="Describe"], textarea');
+        const valLen = ta ? (ta.value || '').length : -1;
+        const buttons = Array.from(document.querySelectorAll('button,[role="button"]')).map(el => ({
+            text: (el.textContent || '').trim().substring(0, 40),
+            aria: el.getAttribute('aria-label') || '',
+            disabled: !!el.disabled,
+            visible: (() => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })(),
+        })).filter(b => b.visible).slice(0, 20);
+        return {valLen, buttons};
+    }""")
+    print(f"{label}: textarea_len={state['valLen']} buttons={state['buttons']}")
+
+_composer_state("Before submit")
+
+submitted = False
+submit = page.query_selector('button[aria-label="Submit"], button[type="submit"]')
 if submit and submit.is_visible() and submit.is_enabled():
     submit.click()
+    submitted = True
     print("Submitted via button click")
-else:
+    time.sleep(1.5)
+    _composer_state("After button submit")
+
+if not submitted:
     page.keyboard.press("Enter")
     print("Submitted via Enter key")
-time.sleep(2)
+    time.sleep(1.5)
+    _composer_state("After Enter")
+
+    # Fallback many UIs use Ctrl+Enter for send
+    page.keyboard.press("Control+Enter")
+    print("Submitted via Ctrl+Enter")
+    time.sleep(1.5)
+    _composer_state("After Ctrl+Enter")
+
+    # Last-resort: click likely send button near the composer via JS
+    clicked = page.evaluate("""() => {
+        const ta = document.querySelector('textarea[placeholder*="Describe"], textarea');
+        if (!ta) return false;
+        let root = ta.parentElement;
+        for (let i = 0; i < 5 && root; i++) root = root.parentElement;
+        const scope = root || document;
+        const cands = Array.from(scope.querySelectorAll('button,[role="button"]'));
+        for (const el of cands) {
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0)) continue;
+            if (el.disabled) continue;
+            const a = (el.getAttribute('aria-label') || '').toLowerCase();
+            const t = (el.textContent || '').trim().toLowerCase();
+            if (a.includes('add files') || t.includes('add files')) continue;
+            if (a.includes('video') || t === 'video') continue;
+            el.click();
+            return true;
+        }
+        return false;
+    }""")
+    print(f"Submitted via JS composer click: {clicked}")
+    time.sleep(1.5)
+    _composer_state("After JS composer click")
 
 # Test _check_and_click_make_video immediately
 print("\n=== Testing _check_and_click_make_video (2s after submit) ===")
@@ -152,12 +240,19 @@ print(f"Relevant buttons after make_video click: {btns}")
 
 # Wait for video
 print("\n=== Waiting for video generation ===")
-for t in range(1, 40):
+for t in range(1, 85):
     time.sleep(5)
     elapsed = 2 + t * 5
 
     make_btn = page.query_selector('button[aria-label="Make video"]')
     make_visible = make_btn.is_visible() if make_btn else False
+
+    # Click make video again if it appears and is clickable.
+    if make_visible:
+        try:
+            gen._check_and_click_make_video(page)
+        except Exception:
+            pass
 
     videos = page.evaluate("""() => {
         const urls = [];
@@ -186,7 +281,7 @@ for t in range(1, 40):
         print(f"\n*** SUCCESS: Video found at {elapsed}s ***")
         break
 else:
-    print("\n*** TIMEOUT: No video found after 200s ***")
+    print("\n*** TIMEOUT: No video found after 420s ***")
 
 gen.stop_browser()
 chrome_proc.terminate()

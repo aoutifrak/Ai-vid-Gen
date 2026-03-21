@@ -1,7 +1,7 @@
 """
-scrape_grok_flow.py — Scrape the Grok /imagine page to understand the actual UI flow.
+scrape_arena_flow.py — Scrape the Arena /video page to understand the actual UI flow.
 
-Connects to the existing Chrome CDP session, navigates to /imagine,
+Connects to the existing Chrome CDP session, navigates to /video,
 submits a test prompt, and logs every button/element that appears during generation.
 """
 
@@ -16,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 # Use the same profile/port as ChromeVideoGenerator
 CDP_PORT = 9222
-PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_grok_profile/grok_default")
-GROK_URL = "https://grok.com"
+PROFILE_DIR = os.path.expanduser("~/Desktop/yt/credentials/chrome_arena_profile/arena_default")
+ARENA_URL = "https://arena.ai"
 
 
 def dump_page_elements(page, label=""):
@@ -287,7 +287,7 @@ def main():
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
 
     # Navigate to /imagine
-    imagine_url = f"{GROK_URL}/imagine"
+    imagine_url = f"{ARENA_URL}/video"
     print(f"Navigating to {imagine_url}...")
     page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
     time.sleep(5)

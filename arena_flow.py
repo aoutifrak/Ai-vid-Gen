@@ -111,10 +111,11 @@ class TempMailClient:
         return resp.json() if resp.text else {}
 
     def create_inbox(self) -> TempInbox:
-        domains = self._req("GET", "/domains?page=1").get("hydra:member", [])
-        if not domains:
+        domains = self._req("GET", "/domains?page=1")
+        domain_list = domains.get("hydra:member", [])
+        if not domain_list:
             raise RuntimeError("mail.tm: no domains available")
-        domain = domains[0]["domain"]
+        domain = domain_list[0]["domain"]
         local = "arena" + "".join(random.choices(string.ascii_lowercase + string.digits, k=10))
         address = f"{local}@{domain}"
         password = "Ar_" + "".join(random.choices(string.ascii_letters + string.digits, k=14))

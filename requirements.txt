@@ -29,3 +29,6 @@ requests
 # Free reCAPTCHA audio solver support
 SpeechRecognition
 
+# reCAPTCHA v2 solver
+playwright-recaptcha
+

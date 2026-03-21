@@ -211,22 +211,21 @@ def main():
 
         pw = sync_playwright().start()
         browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{CDP_PORT}")
+        context = browser.contexts[0]
+        all_cookies = context.cookies([ARENA_URL])
 
-        # Get cookies from all contexts for arena.ai
-        for ctx in browser.contexts:
-            all_cookies = ctx.cookies(["https://arena.ai"])
-            for c in all_cookies:
-                pw_cookies.append({
-                    "name": c["name"],
-                    "value": c["value"],
-                    "domain": c.get("domain", ""),
-                    "path": c.get("path", "/"),
-                    "expires": c.get("expires", -1),
-                    "httpOnly": c.get("httpOnly", False),
-                    "secure": c.get("secure", True),
-                    "sameSite": c.get("sameSite", "Lax"),
-                    **({"partitionKey": c["partitionKey"]} if c.get("partitionKey") else {}),
-                })
+        for c in all_cookies:
+            pw_cookies.append({
+                "name": c["name"],
+                "value": c["value"],
+                "domain": c.get("domain", ""),
+                "path": c.get("path", "/"),
+                "expires": c.get("expires", -1),
+                "httpOnly": c.get("httpOnly", False),
+                "secure": c.get("secure", True),
+                "sameSite": c.get("sameSite", "Lax"),
+                **({"partitionKey": c["partitionKey"]} if c.get("partitionKey") else {}),
+            })
 
         browser.close()
         pw.stop()

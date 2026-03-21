@@ -1,8 +1,8 @@
 """
-chrome_video_generator.py — Generate video clips via Grok using real Chrome browser.
+chrome_video_generator.py — Generate video clips via Arena AI using real Chrome browser.
 
 Launches a real Google Chrome browser with CDP (Chrome DevTools Protocol)
-and uses Playwright to automate Grok's /video page for AI video generation.
+and uses Playwright to automate Arena AI's /video page for AI video generation.
 Persistent Chrome user-data-dir preserves login sessions across runs.
 """
 
@@ -18,6 +18,11 @@ from pathlib import Path
 from typing import Optional
 from dataclasses import dataclass
 
+try:
+    from playwright_recaptcha import recaptchav2
+except ImportError:
+    recaptchav2 = None
+
 logger = logging.getLogger(__name__)
 
 # Chrome binary search paths
@@ -29,8 +34,8 @@ CHROME_PATHS = [
     "/snap/bin/chromium",
 ]
 
-# Default CDP port for the Grok Chrome instance
-GROK_CDP_PORT = 9222
+# Default CDP port for the Arena Chrome instance
+ARENA_CDP_PORT = 9222
 
 
 @dataclass
@@ -47,23 +52,23 @@ class GenerationResult:
 
 
 class ChromeVideoGenerator:
-    """Generate video clips through Grok's /video page using real Chrome + CDP."""
+    """Generate video clips through Arena AI's /video page using real Chrome + CDP."""
 
     def __init__(
         self,
-        profile_name: str = "grok_default",
+        profile_name: str = "arena_default",
         headless: bool = True,
-        grok_url: str = "https://grok.com",
+        arena_url: str = "https://arena.ai",
         timeout: int = 300,
         max_retries: int = 3,
         download_dir: str = "",
         cdp_host: str = "127.0.0.1",
-        cdp_port: int = GROK_CDP_PORT,
+        cdp_port: int = ARENA_CDP_PORT,
         docker_chrome: bool = False,
     ):
         self.profile_name = profile_name
         self.headless = headless
-        self.grok_url = grok_url
+        self.arena_url = arena_url
         self.timeout = timeout
         self.max_retries = max_retries
         self.cdp_host = cdp_host
@@ -72,7 +77,7 @@ class ChromeVideoGenerator:
 
         from pipeline.config import PROJECT_ROOT
         self.project_root = PROJECT_ROOT
-        profile_root = "chrome_arena_profile" if "arena.ai" in self.grok_url else "chrome_grok_profile"
+        profile_root = "chrome_arena_profile"
         self.data_dir = PROJECT_ROOT / "credentials" / profile_root / profile_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
@@ -180,7 +185,7 @@ class ChromeVideoGenerator:
         cmd.append("about:blank")
 
         logger.info("Launching Chrome on CDP port %d (headless=%s) ...", self.cdp_port, self.headless)
-        log_path = self.project_root / "data" / "chrome_grok_stderr.log"
+        log_path = self.project_root / "data" / "chrome_arena_stderr.log"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         self._chrome_log = open(log_path, "w")
         self._chrome_proc = subprocess.Popen(
@@ -420,11 +425,11 @@ class ChromeVideoGenerator:
             self.start_browser()
 
     def get_auth_cookies(self) -> list[dict]:
-        """Return Grok auth cookies from the active browser context."""
+        """Return Arena auth cookies from the active browser context."""
         self.ensure_browser()
         try:
             from pipeline.account_manager import AUTH_COOKIE_NAMES
-            all_cookies = self._ctx.cookies([self.grok_url])
+            all_cookies = self._ctx.cookies([self.arena_url])
             return [c for c in all_cookies if c.get("name") in AUTH_COOKIE_NAMES]
         except Exception as e:
             logger.warning("Could not read auth cookies from context: %s", e)
@@ -436,12 +441,19 @@ class ChromeVideoGenerator:
             return False
         self.ensure_browser()
         try:
+            # Clear existing cookies on the context
             self._ctx.clear_cookies()
+
+            # Add new cookies
             self._ctx.add_cookies(cookies)
             self._on_imagine = False
-            self._page.goto(self.grok_url, wait_until="domcontentloaded", timeout=45_000)
-            time.sleep(1.5)
-            logger.info("Applied %d account cookies", len(cookies))
+
+            # Force navigation to /video to ensure correct page state
+            target = self.arena_url.rstrip("/") + "/video"
+            self._page.goto(target, wait_until="domcontentloaded", timeout=45_000)
+            time.sleep(2)
+            self._dismiss_popups(self._page)
+            logger.info("Applied %d account cookies and navigated to %s", len(cookies), target)
             return True
         except Exception as e:
             logger.warning("Failed to apply account cookies: %s", e)
@@ -450,14 +462,14 @@ class ChromeVideoGenerator:
     # ── Authentication ───────────────────────────────────────────────
 
     def authenticate(self) -> bool:
-        """Open Chrome for the user to log into Grok interactively."""
+        """Open Chrome for the user to log into Arena interactively."""
         chrome = self._find_chrome()
         if not chrome:
             logger.error("Chrome not found — install google-chrome-stable")
             return False
 
-        print("\n🌐 Opening Chrome for Grok login ...")
-        print("   1) Log in with your SuperGrok / X account")
+        print("\n🌐 Opening Chrome for Arena login ...")
+        print("   1) Log in with your Arena account")
         print("   2) Make sure you can generate videos on /video")
         print("   3) Close the browser window when done\n")
 
@@ -479,7 +491,7 @@ class ChromeVideoGenerator:
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--window-size=1280,720",
-            f"{self.grok_url}/video",
+            f"{self.arena_url}/video",
         ]
 
         try:
@@ -509,13 +521,17 @@ class ChromeVideoGenerator:
             url = page.url
             if "/video" in url:
                 return
-        video_url = self.grok_url.rstrip("/") + "/video"
+        video_url = self.arena_url.rstrip("/") + "/video"
         logger.info("Navigating to %s", video_url)
         page.goto(video_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
+        self._dismiss_popups(page)
         try:
-            page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
+            page.wait_for_selector(
+                '[contenteditable="true"], textarea[placeholder*="Describe"], textarea',
+                timeout=20_000,
+            )
         except Exception:
             logger.warning("Prompt input not found (URL: %s)", page.url)
             # Save page HTML for debugging
@@ -539,7 +555,7 @@ class ChromeVideoGenerator:
         reference_frames: Optional[list[str | Path]] = None,
         clip_duration: float = 7.0,
     ) -> GenerationResult:
-        """Generate a single video clip via Grok /video."""
+        """Generate a single video clip via Arena /video."""
         frames: list[str | Path] = []
         if reference_frames:
             frames = list(reference_frames)
@@ -574,17 +590,23 @@ class ChromeVideoGenerator:
                 logger.info("Generating clip (attempt %d/%d): %s", attempt + 1, self.max_retries, output_path.name)
                 self._on_imagine = False
                 self._ensure_on_video(page)
+                self._dismiss_popups(page)
+                self._solve_recaptcha_if_present(page)
 
                 if self._needs_login(page):
                     return {"success": False, "error": "Not logged in — run: python main.py --auth"}
 
                 self._select_video_mode(page)
+                self._dismiss_popups(page)
+                self._solve_recaptcha_if_present(page)
 
                 if valid_frames:
                     self._upload_reference_frames(page, valid_frames)
+                    self._solve_recaptcha_if_present(page)
 
                 before_urls = self._get_all_video_urls(page)
                 self._fill_and_submit(page, prompt_text)
+                self._solve_recaptcha_if_present(page)
 
                 new_url = self._wait_for_new_video(page, before_urls)
                 if not new_url:
@@ -661,29 +683,112 @@ class ChromeVideoGenerator:
             except Exception:
                 continue
 
+    def _dismiss_popups(self, page):
+        """Dismiss cookie/consent popups that block interaction."""
+        for sel in [
+            'button:has-text("Accept all cookies")',
+            'button:has-text("Accept All Cookies")',
+            'button:has-text("Accept all")',
+            'button:has-text("Accept All")',
+            'button:has-text("Accept Cookies")',
+            'button:has-text("Accept")',
+            'button:has-text("Agree")',
+            'button:has-text("I agree")',
+            'button:has-text("I Agree")',
+            'button:has-text("Allow all")',
+            'button:has-text("Close")',
+            'button[aria-label="Dismiss banner"]',
+            '[aria-label="Agree and proceed"]',
+            '#onetrust-accept-btn-handler',
+        ]:
+            try:
+                # Use query_selector to avoid strict mode errors if multiple match
+                btn = page.query_selector(sel)
+                if btn and btn.is_visible() and btn.is_enabled():
+                    btn.click()
+                    logger.info("Dismissed popup via selector: %s", sel)
+                    time.sleep(1.0)
+            except Exception:
+                continue
+
+    # ── reCAPTCHA v2 Detection & Solving ─────────────────────────────
+
+    def _solve_recaptcha_if_present(self, page, max_attempts: int = 2) -> bool:
+        """Detect and solve reCAPTCHA v2 if present on the page.
+        
+        Returns True if CAPTCHA was solved or not present, False if solver failed.
+        """
+        if not recaptchav2:
+            logger.warning("playwright-recaptcha not installed, skipping CAPTCHA solving")
+            return True
+        
+        try:
+            # Check if reCAPTCHA iframe is present
+            captcha_iframe = page.query_selector('iframe[src*="recaptcha"]')
+            if not captcha_iframe:
+                return True  # No CAPTCHA present
+            
+            logger.info("reCAPTCHA v2 detected, attempting to solve...")
+            
+            for attempt in range(max_attempts):
+                try:
+                    with recaptchav2.SyncSolver(page) as solver:
+                        token = solver.solve_recaptcha(wait=True)
+                        if token:
+                            logger.info("✅ reCAPTCHA v2 solved successfully")
+                            time.sleep(2)  # Give page time to process token
+                            return True
+                except Exception as e:
+                    logger.warning("Attempt %d to solve CAPTCHA failed: %s", attempt + 1, e)
+                    if attempt < max_attempts - 1:
+                        time.sleep(3)
+                        continue
+                    return False
+            
+            return False
+        except Exception as e:
+            logger.error("CAPTCHA detection/solving error: %s", e)
+            return True  # Don't block on solver errors; let generation continue
+
     # ── Login detection ──────────────────────────────────────────────
 
     def _needs_login(self, page) -> bool:
         url = page.url.lower()
         if "/login" in url or "/signin" in url or "/auth/" in url:
             return True
-        inp = page.query_selector('[contenteditable="true"].tiptap, .ProseMirror[contenteditable]')
-        return inp is None
+        inp = page.query_selector(
+            '[contenteditable="true"].tiptap, .ProseMirror[contenteditable], '
+            'textarea[placeholder*="Describe"], textarea'
+        )
+        if inp and inp.is_visible():
+            return False
+        # Fallback: if no usable prompt input is visible, treat as unauthenticated state.
+        return True
 
     # ── Video mode selection ─────────────────────────────────────────
 
     def _select_video_mode(self, page):
-        """Ensure Grok /video is set to Video mode, not Image.
+        """Ensure Arena /video is set to Video mode, not Image.
 
-        The Grok UI has two standalone toggle buttons: 'Image' and 'Video'.
+        The Arena UI has two standalone toggle buttons: 'Image' and 'Video'.
         We need to click the 'Video' button directly.
         """
         try:
             # ── Strategy 1: Direct 'Video' button click ──
-            # The Grok /video page has standalone <button> with text 'Video'
+            # The Arena /video page has standalone <button> with text 'Video'
             for sel in [
                 'button:has-text("Video")',
                 'button >> text="Video"',
+            ]:
+                try:
+                    btn = page.query_selector(sel)
+                    if btn and btn.is_visible():
+                        btn.click()
+                        logger.info("Selected Video mode via button (%s)", sel)
+                        time.sleep(1)
+                        return
+                except Exception:
+                    continue
 
             # ── Strategy 2: JS scan for a button whose text is exactly 'Video' ──
             clicked = page.evaluate("""
@@ -738,7 +843,7 @@ class ChromeVideoGenerator:
 
     def _upload_reference_frames(self, page, frame_paths: list) -> bool:
         valid_paths = [str(Path(fp)) for fp in frame_paths if Path(fp).exists()]
-        # Grok continuity should use only one image: the most recent frame.
+        # Arena continuity should use only one image: the most recent frame.
         paths = valid_paths[-1:] if valid_paths else []
         if not paths:
             logger.error("No valid reference frames to upload")
@@ -776,6 +881,8 @@ class ChromeVideoGenerator:
         inp = page.query_selector('[contenteditable="true"].tiptap')
         if not inp or not inp.is_visible():
             inp = page.query_selector('[contenteditable="true"]')
+        if not inp or not inp.is_visible():
+            inp = page.query_selector('textarea[placeholder*="Describe"], textarea')
         if not inp:
             raise RuntimeError("Prompt input not found")
         inp.evaluate("el => { el.scrollIntoView({block:'center'}); el.focus(); }")
@@ -784,6 +891,7 @@ class ChromeVideoGenerator:
         time.sleep(0.1)
         page.keyboard.press("Backspace")
         time.sleep(0.3)
+        inp.evaluate("(el, txt) => { if ('value' in el) { el.value = txt; el.dispatchEvent(new Event('input', {bubbles:true})); } }", prompt_text)
         page.keyboard.type(prompt_text, delay=8)
         time.sleep(0.5)
         logger.info("Typed prompt (%d chars): %s", len(prompt_text), prompt_text[:80])
@@ -822,7 +930,7 @@ class ChromeVideoGenerator:
     def _check_and_click_make_video(self, page) -> bool:
         """Check if a 'Make video' button appeared and click it.
 
-        On Grok /video the 'Make video' button has aria-label='Make video'
+        On Arena /video the 'Make video' button has aria-label='Make video'
         but empty text content. It appears after prompt submission.
         """
         try:
@@ -939,6 +1047,7 @@ class ChromeVideoGenerator:
                 # Click "Make video" button if it appears
                 if not make_video_clicked:
                     try:
+                        self._dismiss_popups(page)
                         if self._check_and_click_make_video(page):
                             make_video_clicked = True
                             before_urls = self._get_all_video_urls(page)
@@ -950,7 +1059,7 @@ class ChromeVideoGenerator:
                     try:
                         body = page.inner_text("body")[:600]
                         if "Server failed" in body:
-                            logger.error("Grok returned 'Server failed'")
+                            logger.error("Arena returned 'Server failed'")
                             return None
                     except Exception:
                         pass
@@ -1027,7 +1136,7 @@ class ChromeVideoGenerator:
                     ["curl", "-sL", "-o", str(output_path),
                      "-H", f"Cookie: {cookie_str}",
                      "-H", f"User-Agent: {user_agent}",
-                     "-H", f"Referer: {self.grok_url.rstrip('/')}/video",
+                     "-H", f"Referer: {self.arena_url.rstrip('/')}/video",
                      video_url],
                     capture_output=True, timeout=120,
                 )

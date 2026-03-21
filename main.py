@@ -2,13 +2,13 @@
 """
 main.py — Cinematic video generation pipeline.
 
-Reads prompt.json, generates video clips via Grok's /imagine page,
+Reads prompt.json, generates video clips via Arena AI's /video page,
 extracts key frames for visual continuity, and merges everything
 into a final video.
 
 Usage:
     python main.py               # Normal run (resume-aware)
-    python main.py --auth        # Authenticate with Grok first
+    python main.py --auth        # Authenticate with Arena first
     python main.py --fresh       # Start fresh (ignore resume state)
 """
 
@@ -29,24 +29,23 @@ from pipeline.pipeline_logger import (
 )
 from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
-from pipeline.grok_prompt_builder import build_prompt
+from pipeline.arena_prompt_builder import build_prompt
 from pipeline.chrome_video_generator import ChromeVideoGenerator
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
 from pipeline.account_manager import AccountManager
-from pipeline.grok_account_bootstrap import GrokAccountBootstrapper
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
-    parser.add_argument("--auth", action="store_true", help="Authenticate with Grok")
+    parser.add_argument("--auth", action="store_true", help="Authenticate with Arena")
     parser.add_argument(
         "--auto-create-accounts",
         type=int,
         default=0,
-        help="Automatically create N Grok accounts using temp mail and save reusable cookies",
+        help="Reserved (currently unsupported for Arena workflow)",
     )
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
@@ -70,9 +69,9 @@ def main():
     # ── Auth mode ────────────────────────────────────────────────────
     if args.auth:
         gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+            profile_name=args.profile or config.get("chrome_profile", "arena_default"),
             headless=False,
-            grok_url=config.get("grok_url", "https://arena.ai"),
+            arena_url=config.get("arena_url", "https://arena.ai"),
             cdp_host=config.get("cdp_host", "127.0.0.1"),
             cdp_port=config.get("cdp_port", 9222),
         )
@@ -80,31 +79,7 @@ def main():
         return
 
     if args.auto_create_accounts > 0:
-        gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-            headless=False,
-            grok_url=config.get("grok_url", "https://arena.ai"),
-            timeout=config.get("generation_timeout", 300),
-            max_retries=config.get("max_retries", 3),
-            download_dir=str(CLIPS_DIR),
-            cdp_host=config.get("cdp_host", "127.0.0.1"),
-            cdp_port=config.get("cdp_port", 9222),
-            docker_chrome=config.get("docker_chrome", False),
-        )
-        created = []
-        try:
-            bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
-            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
-        finally:
-            gen.stop_browser()
-
-        logger.info(
-            "Auto account bootstrap finished: %d/%d created",
-            len(created),
-            args.auto_create_accounts,
-        )
-        if created:
-            logger.info("Created accounts: %s", ", ".join(created))
+        logger.error("--auto-create-accounts is not supported for Arena workflow")
         return
 
     # ── Preflight ────────────────────────────────────────────────────
@@ -160,9 +135,9 @@ def main():
 
     # ── Generator ────────────────────────────────────────────────────
     generator = ChromeVideoGenerator(
-        profile_name=args.profile or config.get("chrome_profile", "grok_default"),
+        profile_name=args.profile or config.get("chrome_profile", "arena_default"),
         headless=args.headless or config.get("chrome_headless", False),
-        grok_url=config.get("grok_url", "https://arena.ai"),
+        arena_url=config.get("arena_url", "https://arena.ai"),
         timeout=config.get("generation_timeout", 300),
         max_retries=config.get("max_retries", 3),
         download_dir=str(CLIPS_DIR),
@@ -175,7 +150,7 @@ def main():
     try:
         generator.start_browser()
 
-        target_url = (config.get("grok_url", "https://arena.ai") or "").lower()
+        target_url = (config.get("arena_url", "https://arena.ai") or "").lower()
         is_arena = "arena.ai" in target_url
         current_account = account_mgr.get_current_account()
 
@@ -280,7 +255,7 @@ def main():
                     "continuation" if has_reference_frame else "fresh",
                 )
 
-                grok_prompt = build_prompt(
+                arena_prompt = build_prompt(
                     prompt=prompt,
                     scene=scene,
                     clip=clip_plan,
@@ -298,7 +273,7 @@ def main():
                     clip_index=clip_plan.clip_index,
                     duration=clip_plan.duration,
                     video_path=str(clip_path),
-                    prompt_used=grok_prompt[:1000],
+                    prompt_used=arena_prompt[:1000],
                     status="generating",
                     timestamp=time.strftime("%Y-%m-%dT%H:%M:%S"),
                 )
@@ -311,7 +286,7 @@ def main():
                 max_rotation_attempts = max(1, account_mgr.account_count())
                 while True:
                     result = generator.generate_clip(
-                        prompt_text=grok_prompt,
+                        prompt_text=arena_prompt,
                         output_path=clip_path,
                         reference_frames=ref_frames if ref_frames else None,
                         clip_duration=clip_plan.duration,

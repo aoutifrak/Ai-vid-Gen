@@ -18,11 +18,13 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-# Cookie names we care about for Grok auth
+# Cookie names we care about for Arena auth
 AUTH_COOKIE_NAMES = {
-    "sso", "sso-rw", "x-userid",           # legacy auth
-    "x-anonuserid", "x-challenge",          # newer auth
-    "x-signature", "cf_clearance",          # cloudflare / challenge
+    "arena-auth-prod-v1",
+    "arena-auth-prod-v1-code-verifier",
+    "cf_clearance",
+    "__cf_bm",
+    "user_country_code",
 }
 
 # Cooldown period after a rate limit (seconds)
