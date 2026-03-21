@@ -2,7 +2,7 @@
 chrome_video_generator.py — Generate video clips via Grok using real Chrome browser.
 
 Launches a real Google Chrome browser with CDP (Chrome DevTools Protocol)
-and uses Playwright to automate Grok's /imagine page for AI video generation.
+and uses Playwright to automate Grok's /video page for AI video generation.
 Persistent Chrome user-data-dir preserves login sessions across runs.
 """
 
@@ -47,7 +47,7 @@ class GenerationResult:
 
 
 class ChromeVideoGenerator:
-    """Generate video clips through Grok's /imagine page using real Chrome + CDP."""
+    """Generate video clips through Grok's /video page using real Chrome + CDP."""
 
     def __init__(
         self,
@@ -72,7 +72,8 @@ class ChromeVideoGenerator:
 
         from pipeline.config import PROJECT_ROOT
         self.project_root = PROJECT_ROOT
-        self.data_dir = PROJECT_ROOT / "credentials" / "chrome_grok_profile" / profile_name
+        profile_root = "chrome_arena_profile" if "arena.ai" in self.grok_url else "chrome_grok_profile"
+        self.data_dir = PROJECT_ROOT / "credentials" / profile_root / profile_name
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         self.download_dir = Path(download_dir) if download_dir else PROJECT_ROOT / "data" / "temp_clips"
@@ -457,7 +458,7 @@ class ChromeVideoGenerator:
 
         print("\n🌐 Opening Chrome for Grok login ...")
         print("   1) Log in with your SuperGrok / X account")
-        print("   2) Make sure you can generate videos on /imagine")
+        print("   2) Make sure you can generate videos on /video")
         print("   3) Close the browser window when done\n")
 
         self._kill_existing_cdp()
@@ -478,7 +479,7 @@ class ChromeVideoGenerator:
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--window-size=1280,720",
-            f"{self.grok_url}/imagine",
+            f"{self.grok_url}/video",
         ]
 
         try:
@@ -502,21 +503,29 @@ class ChromeVideoGenerator:
 
     # ── Navigation ───────────────────────────────────────────────────
 
-    def _ensure_on_imagine(self, page):
-        """Navigate to /imagine if not already there."""
+    def _ensure_on_video(self, page):
+        """Navigate to /video if not already there."""
         if self._on_imagine:
             url = page.url
-            if "/imagine" in url:
+            if "/video" in url:
                 return
-        imagine_url = self.grok_url.rstrip("/") + "/imagine"
-        logger.info("Navigating to %s", imagine_url)
-        page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
+        video_url = self.grok_url.rstrip("/") + "/video"
+        logger.info("Navigating to %s", video_url)
+        page.goto(video_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
         try:
             page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
         except Exception:
             logger.warning("Prompt input not found (URL: %s)", page.url)
+            # Save page HTML for debugging
+            try:
+                html_path = self.project_root / "data" / "debug" / "arena_page_on_fail.html"
+                html_path.parent.mkdir(parents=True, exist_ok=True)
+                html_path.write_text(page.content())
+                logger.info("Saved page HTML to %s", html_path)
+            except Exception as e:
+                logger.error("Failed to save page HTML: %s", e)
         self._known_video_urls = self._get_all_video_urls(page)
         self._on_imagine = True
 
@@ -530,7 +539,7 @@ class ChromeVideoGenerator:
         reference_frames: Optional[list[str | Path]] = None,
         clip_duration: float = 7.0,
     ) -> GenerationResult:
-        """Generate a single video clip via Grok /imagine."""
+        """Generate a single video clip via Grok /video."""
         frames: list[str | Path] = []
         if reference_frames:
             frames = list(reference_frames)
@@ -564,7 +573,7 @@ class ChromeVideoGenerator:
             try:
                 logger.info("Generating clip (attempt %d/%d): %s", attempt + 1, self.max_retries, output_path.name)
                 self._on_imagine = False
-                self._ensure_on_imagine(page)
+                self._ensure_on_video(page)
 
                 if self._needs_login(page):
                     return {"success": False, "error": "Not logged in — run: python main.py --auth"}
@@ -608,6 +617,18 @@ class ChromeVideoGenerator:
                 }
             except Exception as e:
                 logger.error("Attempt %d failed: %s", attempt + 1, e)
+                # Save page HTML for debugging on failure
+                try:
+                    html_path = self.project_root / "data" / "debug" / f"arena_fail_attempt_{attempt+1}.html"
+                    html_path.parent.mkdir(parents=True, exist_ok=True)
+                    if page and not page.is_closed():
+                        html_path.write_text(page.content())
+                        logger.info("Saved page HTML on failure to %s", html_path)
+                    else:
+                        logger.warning("Could not save HTML, page is already closed.")
+                except Exception as save_e:
+                    logger.error("Failed to save page HTML on error: %s", save_e)
+
                 if attempt < self.max_retries - 1:
                     self._on_imagine = False
                     time.sleep(5)
@@ -652,28 +673,17 @@ class ChromeVideoGenerator:
     # ── Video mode selection ─────────────────────────────────────────
 
     def _select_video_mode(self, page):
-        """Ensure Grok /imagine is set to Video mode, not Image.
+        """Ensure Grok /video is set to Video mode, not Image.
 
         The Grok UI has two standalone toggle buttons: 'Image' and 'Video'.
         We need to click the 'Video' button directly.
         """
         try:
             # ── Strategy 1: Direct 'Video' button click ──
-            # The Grok /imagine page has standalone <button> with text 'Video'
+            # The Grok /video page has standalone <button> with text 'Video'
             for sel in [
                 'button:has-text("Video")',
                 'button >> text="Video"',
-            ]:
-                try:
-                    btn = page.query_selector(sel)
-                    if btn and btn.is_visible():
-                        # Check if it's already selected/active (e.g. has active styling)
-                        btn.click()
-                        time.sleep(1)
-                        logger.info("Clicked 'Video' toggle button")
-                        return
-                except Exception:
-                    continue
 
             # ── Strategy 2: JS scan for a button whose text is exactly 'Video' ──
             clicked = page.evaluate("""
@@ -812,7 +822,7 @@ class ChromeVideoGenerator:
     def _check_and_click_make_video(self, page) -> bool:
         """Check if a 'Make video' button appeared and click it.
 
-        On Grok /imagine the 'Make video' button has aria-label='Make video'
+        On Grok /video the 'Make video' button has aria-label='Make video'
         but empty text content. It appears after prompt submission.
         """
         try:
@@ -1017,7 +1027,7 @@ class ChromeVideoGenerator:
                     ["curl", "-sL", "-o", str(output_path),
                      "-H", f"Cookie: {cookie_str}",
                      "-H", f"User-Agent: {user_agent}",
-                     "-H", "Referer: https://grok.com/imagine",
+                     "-H", f"Referer: {self.grok_url.rstrip('/')}/video",
                      video_url],
                     capture_output=True, timeout=120,
                 )
