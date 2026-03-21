@@ -513,6 +513,8 @@ class ChromeVideoGenerator:
         page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
+        self._dump_imagine_snapshot(page)
+        self._dismiss_imagine_popups(page)
         try:
             page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
         except Exception:
@@ -569,7 +571,11 @@ class ChromeVideoGenerator:
                 if self._needs_login(page):
                     return {"success": False, "error": "Not logged in — run: python main.py --auth"}
 
-                self._select_video_mode(page)
+                if not self._select_video_mode(page):
+                    return {
+                        "success": False,
+                        "error": "Could not switch Grok /imagine to Video mode (popup or UI mismatch)",
+                    }
 
                 if valid_frames:
                     self._upload_reference_frames(page, valid_frames)
@@ -651,34 +657,164 @@ class ChromeVideoGenerator:
 
     # ── Video mode selection ─────────────────────────────────────────
 
-    def _select_video_mode(self, page):
-        """Ensure Grok /imagine is set to Video mode, not Image.
-
-        The Grok UI has two standalone toggle buttons: 'Image' and 'Video'.
-        We need to click the 'Video' button directly.
-        """
+    def _dump_imagine_snapshot(self, page):
+        """Save a fresh /imagine HTML snapshot for selector debugging."""
         try:
-            # ── Strategy 1: Direct 'Video' button click ──
-            # The Grok /imagine page has standalone <button> with text 'Video'
+            snapshot_dir = self.project_root / "data" / "debug_bootstrap"
+            snapshot_dir.mkdir(parents=True, exist_ok=True)
+            html = page.content()
+            out = snapshot_dir / "grok_imagine_latest.html"
+            out.write_text(html, encoding="utf-8")
+            logger.info("Saved imagine HTML snapshot: %s", out)
+        except Exception as e:
+            logger.debug("Could not dump imagine snapshot: %s", e)
+
+    def _dismiss_imagine_popups(self, page):
+        """Best-effort dismiss of modals/overlays/popups that block input."""
+        for _ in range(2):
+            try:
+                page.keyboard.press("Escape")
+            except Exception:
+                pass
+            time.sleep(0.15)
+
+        close_selectors = [
+            'button[aria-label="Close"]',
+            'button[aria-label="Dismiss"]',
+            'button:has-text("Close")',
+            'button:has-text("Dismiss")',
+            'button:has-text("Not now")',
+            'button:has-text("Got it")',
+            'button:has-text("Continue")',
+            'button:has-text("Accept")',
+            'button:has-text("Allow")',
+            '[role="dialog"] button[aria-label="Close"]',
+        ]
+        for sel in close_selectors:
+            try:
+                btn = page.query_selector(sel)
+                if btn and btn.is_visible():
+                    btn.click()
+                    time.sleep(0.25)
+            except Exception:
+                continue
+
+        # Handle known upgrade modal pattern observed on /imagine.
+        try:
+            dismissed = page.evaluate("""() => {
+                const dialogs = Array.from(document.querySelectorAll('[role="dialog"], #dialog-portal *'));
+                for (const root of dialogs) {
+                    const text = (root.textContent || '').toLowerCase();
+                    if (!text.includes('upgrade to supergrok')) continue;
+                    const closeCandidates = root.querySelectorAll('button, [role="button"]');
+                    for (const el of closeCandidates) {
+                        const t = (el.textContent || '').trim().toLowerCase();
+                        const a = (el.getAttribute('aria-label') || '').trim().toLowerCase();
+                        if (a === 'close' || t === 'close' || t === 'dismiss' || t === 'not now' || t === 'maybe later' || t === 'skip' || t === 'no thanks' || t === 'x') {
+                            el.click();
+                            return true;
+                        }
+                    }
+                    // Fallback: send click on top-right-ish icon button in dialog.
+                    const iconBtn = Array.from(closeCandidates).find(el => {
+                        const rect = el.getBoundingClientRect();
+                        return rect.width <= 44 && rect.height <= 44;
+                    });
+                    if (iconBtn) {
+                        iconBtn.click();
+                        return true;
+                    }
+                }
+                return false;
+            }""")
+            if dismissed:
+                time.sleep(0.35)
+        except Exception:
+            pass
+
+        try:
+            page.evaluate("""() => {
+                const candidates = document.querySelectorAll(
+                    '[role="dialog"], [aria-modal="true"], [data-state="open"], [class*="overlay" i], [class*="backdrop" i], [id*="cookie" i], [class*="cookie" i]'
+                );
+                for (const el of candidates) {
+                    const txt = (el.textContent || '').toLowerCase();
+                    const blocky = txt.includes('cookie') || txt.includes('consent') || txt.includes('welcome') || txt.includes('announcement') || txt.includes('upgrade') || el.getAttribute('role') === 'dialog';
+                    if (!blocky) continue;
+                    el.style.pointerEvents = 'none';
+                    el.style.display = 'none';
+                    el.setAttribute('aria-hidden', 'true');
+                }
+                document.querySelectorAll('body, html').forEach(el => {
+                    el.style.overflow = 'auto';
+                });
+            }""")
+        except Exception:
+            pass
+
+    def _is_video_mode_active(self, page) -> bool:
+        """Return True if Video mode is active in Grok /imagine."""
+        try:
+            return bool(page.evaluate("""() => {
+                const norm = s => (s || '').replace(/\\s+/g, ' ').trim().toLowerCase();
+                const group = document.querySelector('[role="radiogroup"][aria-label="Generation mode"]');
+                if (!group) return false;
+                const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+                const videoRadio = radios.find(el => norm(el.textContent).includes('video'));
+                if (!videoRadio) return false;
+                return (videoRadio.getAttribute('aria-checked') || '').toLowerCase() === 'true';
+            }"""))
+        except Exception:
+            return False
+
+    def _select_video_mode(self, page) -> bool:
+        """Ensure Grok /imagine is set to Video mode, not Image."""
+        try:
+            self._dismiss_imagine_popups(page)
+
+            if self._is_video_mode_active(page):
+                logger.info("Video mode already active")
+                return True
+
+            # Strategy 0: exact Generation mode radiogroup from live /imagine snapshot.
+            try:
+                clicked = page.evaluate("""() => {
+                    const group = document.querySelector('[role="radiogroup"][aria-label="Generation mode"]');
+                    if (!group) return false;
+                    const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+                    const video = radios.find(el => (el.textContent || '').toLowerCase().includes('video'));
+                    if (!video) return false;
+                    video.click();
+                    return true;
+                }""")
+                if clicked:
+                    time.sleep(0.6)
+                    if self._is_video_mode_active(page):
+                        logger.info("Selected Video mode via Generation mode radiogroup")
+                        return True
+            except Exception:
+                pass
+
             for sel in [
                 'button:has-text("Video")',
                 'button >> text="Video"',
+                '[role="button"]:has-text("Video")',
+                '[role="radio"]:has-text("Video")',
             ]:
                 try:
                     btn = page.query_selector(sel)
                     if btn and btn.is_visible():
-                        # Check if it's already selected/active (e.g. has active styling)
                         btn.click()
-                        time.sleep(1)
-                        logger.info("Clicked 'Video' toggle button")
-                        return
+                        time.sleep(0.8)
+                        if self._is_video_mode_active(page):
+                            logger.info("Clicked 'Video' toggle button")
+                            return True
                 except Exception:
                     continue
 
-            # ── Strategy 2: JS scan for a button whose text is exactly 'Video' ──
             clicked = page.evaluate("""
                 () => {
-                    const buttons = document.querySelectorAll('button');
+                    const buttons = document.querySelectorAll('button, [role="button"]');
                     for (const el of buttons) {
                         const txt = (el.textContent || '').trim();
                         if (txt === 'Video') {
@@ -690,17 +826,17 @@ class ChromeVideoGenerator:
                 }
             """)
             if clicked:
-                logger.info("Selected Video mode via JS")
-                time.sleep(1)
-                return
+                time.sleep(0.8)
+                if self._is_video_mode_active(page):
+                    logger.info("Selected Video mode via JS")
+                    return True
 
-            # ── Strategy 3: Model select dropdown (legacy/fallback) ──
             btn = page.query_selector('button[aria-label="Model select"]')
             if btn and btn.is_visible():
                 text = (btn.inner_text() or "").strip().lower()
                 if "video" in text:
                     logger.info("Already in Video mode (dropdown)")
-                    return
+                    return True
                 btn.click()
                 time.sleep(1.5)
                 for sel in [
@@ -712,17 +848,20 @@ class ChromeVideoGenerator:
                         opt = page.query_selector(sel)
                         if opt and opt.is_visible():
                             opt.click()
-                            time.sleep(1)
-                            logger.info("Selected Video mode via dropdown")
-                            return
+                            time.sleep(0.8)
+                            if self._is_video_mode_active(page):
+                                logger.info("Selected Video mode via dropdown")
+                                return True
                     except Exception:
                         continue
                 page.keyboard.press("Escape")
                 time.sleep(0.5)
 
-            logger.warning("Could not find Video button — may default to Image")
+            logger.warning("Could not confirm Video mode; generation may default to Image")
+            return False
         except Exception as e:
             logger.warning("select_video_mode error: %s", e)
+            return False
 
     # ── Reference frame upload ───────────────────────────────────────
 
@@ -763,6 +902,7 @@ class ChromeVideoGenerator:
     # ── Prompt fill & submit ─────────────────────────────────────────
 
     def _fill_and_submit(self, page, prompt_text: str):
+        self._dismiss_imagine_popups(page)
         inp = page.query_selector('[contenteditable="true"].tiptap')
         if not inp or not inp.is_visible():
             inp = page.query_selector('[contenteditable="true"]')
@@ -777,6 +917,7 @@ class ChromeVideoGenerator:
         page.keyboard.type(prompt_text, delay=8)
         time.sleep(0.5)
         logger.info("Typed prompt (%d chars): %s", len(prompt_text), prompt_text[:80])
+        self._dismiss_imagine_popups(page)
         submit = page.query_selector('button[aria-label="Submit"]')
         if submit and submit.is_visible() and submit.is_enabled():
             submit.evaluate("el => el.click()")
