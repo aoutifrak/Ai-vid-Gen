@@ -19,6 +19,7 @@ from pathlib import Path
 
 CDP_PORT = 9223  # Different port to avoid conflicts
 PROJECT_ROOT = Path(__file__).parent
+ARENA_URL = "https://arena.ai"
 
 # Cookies we persist once login is verified
 ARENA_AUTH_COOKIES = {

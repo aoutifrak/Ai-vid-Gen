@@ -316,6 +316,23 @@ def is_logged_in(page) -> bool:
     url = (page.url or "").lower()
     if any(k in url for k in ("/login", "/signin", "/auth/sign")):
         return False
+
+    # Login button visible → not logged in
+    try:
+        for sel in [
+            'button:has-text("Log in")',
+            'button:has-text("Login")',
+            'button:has-text("Sign in")',
+            'a:has-text("Log in")',
+            'a:has-text("Login")',
+            'a:has-text("Sign in")',
+        ]:
+            el = page.query_selector(sel)
+            if el and el.is_visible():
+                return False
+    except Exception:
+        pass
+
     # Check for the editor prompt input — only visible when authenticated
     try:
         inp = page.query_selector('[contenteditable="true"]')
@@ -323,6 +340,7 @@ def is_logged_in(page) -> bool:
             return True
     except Exception:
         pass
+
     try:
         body = (page.inner_text("body") or "")[:600].lower()
         if "log in" in body or "sign in" in body or "sign up" in body:
@@ -482,12 +500,56 @@ def apply_cookies(ctx, page, cookies: list) -> bool:
     """Inject saved cookies into the browser context and reload."""
     if not cookies:
         return False
+
+    # Sanitize cookies for Playwright: ensure every entry has either a url or
+    # a valid domain + path so that add_cookies() doesn't silently drop them.
+    ARENA_DOMAIN = ".arena.ai"
+    sanitized = []
+    for c in cookies:
+        name = c.get("name", "").strip()
+        value = c.get("value", "")
+        if not name:
+            continue
+        entry = {
+            "name": name,
+            "value": str(value),
+            "domain": c.get("domain") or ARENA_DOMAIN,
+            "path": c.get("path") or "/",
+            "secure": bool(c.get("secure", True)),
+            "sameSite": c.get("sameSite") or "Lax",
+        }
+        # Preserve expiry only when it's a positive integer (not -1 / None)
+        expires = c.get("expires")
+        if isinstance(expires, (int, float)) and expires > 0:
+            entry["expires"] = int(expires)
+        # Preserve httpOnly flag
+        if "httpOnly" in c:
+            entry["httpOnly"] = bool(c["httpOnly"])
+        sanitized.append(entry)
+
+    if not sanitized:
+        logger.warning("apply_cookies: no valid cookies to inject")
+        return False
+
     try:
         ctx.clear_cookies()
-        ctx.add_cookies(cookies)
+        # Inject one cookie at a time so a single bad entry doesn't block the rest
+        injected = 0
+        for entry in sanitized:
+            try:
+                ctx.add_cookies([entry])
+                injected += 1
+            except Exception as e:
+                logger.debug("Skipping cookie %r: %s", entry.get("name"), e)
+
+        if injected == 0:
+            logger.warning("apply_cookies: failed to inject any cookie")
+            return False
+
+        logger.info("Injected %d/%d cookies", injected, len(sanitized))
         page.goto(ARENA_URL, wait_until="domcontentloaded", timeout=45_000)
-        time.sleep(2)
-        logger.info("Applied %d saved cookies", len(cookies))
+        time.sleep(3)
+        wait_for_cloudflare(page)
         return True
     except Exception as e:
         logger.warning("Failed to apply cookies: %s", e)
