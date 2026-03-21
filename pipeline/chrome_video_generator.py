@@ -1,8 +1,14 @@
 """
-chrome_video_generator.py — Generate video clips via Grok using real Chrome browser.
+chrome_video_generator.py — Generate video clips via Grok or Arena.ai using real Chrome browser.
 
 Launches a real Google Chrome browser with CDP (Chrome DevTools Protocol)
-and uses Playwright to automate Grok's /imagine page for AI video generation.
+and uses Playwright to automate Grok's /imagine page or Arena.ai's /video page
+for AI video generation.
+
+Automatically detects the service based on the URL:
+- grok.com → /imagine endpoint, chrome_grok_profile
+- arena.ai → /video endpoint, chrome_arena_profile
+
 Persistent Chrome user-data-dir preserves login sessions across runs.
 """
 
@@ -47,7 +53,12 @@ class GenerationResult:
 
 
 class ChromeVideoGenerator:
-    """Generate video clips through Grok's /imagine page using real Chrome + CDP."""
+    """Generate video clips through Grok's /imagine or Arena.ai's /video page using real Chrome + CDP.
+
+    Automatically detects the service based on grok_url parameter:
+    - grok.com → navigates to /imagine, uses chrome_grok_profile
+    - arena.ai → navigates to /video, uses chrome_arena_profile
+    """
 
     def __init__(
         self,
@@ -70,9 +81,23 @@ class ChromeVideoGenerator:
         self.cdp_port = cdp_port
         self.docker_chrome = docker_chrome
 
-        from pipeline.config import PROJECT_ROOT
+        from pipeline.config import PROJECT_ROOT, get_config
         self.project_root = PROJECT_ROOT
-        self.data_dir = PROJECT_ROOT / "credentials" / "chrome_grok_profile" / profile_name
+
+        # Detect if using arena.ai and select appropriate profile
+        self.is_arena = "arena.ai" in grok_url.lower()
+        if self.is_arena:
+            # Use arena profile if arena.ai URL is detected
+            config = get_config()
+            if profile_name == "grok_default":
+                # Auto-switch to arena profile if default grok profile was specified
+                profile_name = config.get("arena_profile", "arena_default")
+                self.profile_name = profile_name
+            self.data_dir = PROJECT_ROOT / "credentials" / "chrome_arena_profile" / profile_name
+        else:
+            # Use grok profile for grok.com
+            self.data_dir = PROJECT_ROOT / "credentials" / "chrome_grok_profile" / profile_name
+
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
         self.download_dir = Path(download_dir) if download_dir else PROJECT_ROOT / "data" / "temp_clips"
@@ -503,14 +528,21 @@ class ChromeVideoGenerator:
     # ── Navigation ───────────────────────────────────────────────────
 
     def _ensure_on_imagine(self, page):
-        """Navigate to /imagine if not already there."""
+        """Navigate to /imagine (for grok.com) or /video (for arena.ai) if not already there."""
         if self._on_imagine:
             url = page.url
-            if "/imagine" in url:
+            target_path = "/video" if self.is_arena else "/imagine"
+            if target_path in url:
                 return
-        imagine_url = self.grok_url.rstrip("/") + "/imagine"
-        logger.info("Navigating to %s", imagine_url)
-        page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
+
+        # Navigate to appropriate endpoint based on service
+        if self.is_arena:
+            target_url = self.grok_url.rstrip("/") + "/video"
+        else:
+            target_url = self.grok_url.rstrip("/") + "/imagine"
+
+        logger.info("Navigating to %s", target_url)
+        page.goto(target_url, wait_until="domcontentloaded", timeout=60_000)
         time.sleep(4)
         self._wait_for_cloudflare(page)
         try:
@@ -530,7 +562,7 @@ class ChromeVideoGenerator:
         reference_frames: Optional[list[str | Path]] = None,
         clip_duration: float = 7.0,
     ) -> GenerationResult:
-        """Generate a single video clip via Grok /imagine."""
+        """Generate a single video clip via Grok /imagine or Arena.ai /video."""
         frames: list[str | Path] = []
         if reference_frames:
             frames = list(reference_frames)
