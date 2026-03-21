@@ -55,7 +55,11 @@ class TempMailClient:
     def create_inbox(self) -> TempInbox:
         """Create and authenticate a new temp inbox."""
         domains_data = self._request("GET", "/domains?page=1")
-        members = domains_data.get("hydra:member", [])
+        # Handle both old format (hydra:member) and new format (direct list)
+        if isinstance(domains_data, list):
+            members = domains_data
+        else:
+            members = domains_data.get("hydra:member", [])
         if not members:
             raise RuntimeError("No temp-mail domains available")
 
@@ -74,13 +78,18 @@ class TempMailClient:
         return TempInbox(address=address, password=password, token=token)
 
     def wait_for_code(self, inbox: TempInbox, timeout_s: int = 180, poll_s: int = 5) -> Optional[str]:
-        """Poll inbox for a likely verification code (6 digits)."""
+        """Poll inbox for a likely verification code (6 digits) or magic link."""
         code_re = re.compile(r"\b(\d{6})\b")
+        link_re = re.compile(r"https?://[^\s<>\"]+(?:verify|confirm|auth|token)[^\s<>\"]*", re.IGNORECASE)
         deadline = time.time() + timeout_s
 
         while time.time() < deadline:
             data = self._request("GET", "/messages?page=1", token=inbox.token)
-            messages = data.get("hydra:member", [])
+            # Handle both old format (hydra:member) and new format (direct list)
+            if isinstance(data, list):
+                messages = data
+            else:
+                messages = data.get("hydra:member", [])
             for msg in messages:
                 msg_id = msg.get("id")
                 if not msg_id:
@@ -94,9 +103,14 @@ class TempMailClient:
                         str(full.get("html", "")),
                     ]
                 )
+                # Look for 6-digit code first
                 match = code_re.search(text)
                 if match:
                     return match.group(1)
+                # Look for verification link
+                link_match = link_re.search(text)
+                if link_match:
+                    return f"LINK:{link_match.group(0)}"
             time.sleep(poll_s)
 
         return None
@@ -170,15 +184,49 @@ class GrokAccountBootstrapper:
 
         code = self.temp_mail.wait_for_code(inbox, timeout_s=240, poll_s=5)
         if not code:
-            logger.warning("No verification code received for %s", email)
+            logger.warning("No verification code/link received for %s", email)
             return False
 
-        logger.info("Verification code received for %s", email)
-        self._submit_verification_code(page, code)
+        logger.info("Verification code/link received for %s", email)
+
+        if code.startswith("LINK:"):
+            # Handle magic link verification
+            link = code[5:]
+            logger.info("Opening verification link: %s", link[:80] + "...")
+            page.goto(link, wait_until="domcontentloaded", timeout=45_000)
+            time.sleep(5)  # Wait longer for login to complete
+
+            # Wait for page to stabilize after login
+            logger.info("Waiting for login to complete...")
+            for i in range(10):
+                time.sleep(2)
+                if self._is_logged_in(page):
+                    logger.info("Login completed successfully after %.1fs", (i+1) * 2)
+                    break
+            else:
+                logger.warning("Login may not have completed - continuing anyway")
+
+            # Navigate to main page to ensure all cookies are set
+            logger.info("Navigating to imagine page to capture cookies...")
+            try:
+                page.goto("https://grok.com/imagine", wait_until="domcontentloaded", timeout=45_000)
+                time.sleep(3)
+            except Exception as e:
+                logger.warning("Could not navigate to imagine page: %s", e)
+
+        else:
+            # Handle OTP code
+            logger.info("Submitting OTP code: %s", code)
+            self._submit_verification_code(page, code)
+
         self._solve_captcha_if_present(page)
         time.sleep(4)
 
-        return self._is_logged_in(page)
+        # Final login check and cookie readiness
+        is_logged_in = self._is_logged_in(page)
+        if is_logged_in:
+            logger.info("Login verified - cookies are ready to be captured")
+        return is_logged_in
 
     @staticmethod
     def _open_signup(page) -> bool:

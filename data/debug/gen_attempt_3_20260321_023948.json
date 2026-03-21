@@ -1,0 +1,65 @@
+{
+  "timestamp": "20260321_023948",
+  "prefix": "gen_attempt_3",
+  "url": "https://arena.ai/video",
+  "state": "VIDEO_PAGE_LOGGED_OUT",
+  "state_history": [
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060677.2521758
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060683.3349695
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060689.488951
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060690.6481636
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060696.7619507
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060702.9000604
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060704.042783
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060710.0009258
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060716.0988133
+    },
+    {
+      "state": "VIDEO_PAGE_LOGGED_OUT",
+      "url": "https://arena.ai/video",
+      "time": 1774060717.339102
+    }
+  ],
+  "error": {
+    "type": "RuntimeError",
+    "message": "Failed to navigate to video page"
+  },
+  "html_error": "Page.content: Target page, context or browser has been closed",
+  "screenshot_error": "Page.screenshot: Target page, context or browser has been closed",
+  "element_analysis_error": "Page.evaluate: Target page, context or browser has been closed"
+}

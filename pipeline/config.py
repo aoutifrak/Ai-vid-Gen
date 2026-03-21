@@ -39,6 +39,9 @@ def get_config() -> dict:
         "transition_duration": 2,
         "temp_dir": "data/temp_clips",
         "frames_dir": "data/frames",
+        "arena_url": "https://arena.ai",
+        "arena_profile": "arena_default",
+        "arena_headless": False,
         "grok_url": "https://grok.com",
         "grok_model": "grok-3",
         "chrome_headless": True,
@@ -50,6 +53,10 @@ def get_config() -> dict:
         "generation_timeout": 300,
         "max_retries": 3,
         "resume_enabled": True,
+        "video_backend": "arena",
+        "g4f_model": "",
+        "g4f_provider": "Video",
+        "g4f_download_timeout": 120,
     }
     if _CONFIG_FILE.exists():
         with open(_CONFIG_FILE, "r") as f:

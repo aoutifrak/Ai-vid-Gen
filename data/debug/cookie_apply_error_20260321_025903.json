@@ -1,0 +1,33 @@
+{
+  "timestamp": "20260321_025903",
+  "prefix": "cookie_apply_error",
+  "url": "about:blank",
+  "state": "UNKNOWN",
+  "state_history": [],
+  "error": {
+    "type": "Error",
+    "message": "Page.goto: net::ERR_NAME_NOT_RESOLVED at https://arena.ai/\nCall log:\n  - navigating to \"https://arena.ai/\", waiting until \"domcontentloaded\"\n"
+  },
+  "html_error": "Page.content: Unable to retrieve content because the page is navigating and changing the content.",
+  "screenshot_file": "/home/aoutifra/Desktop/yt/data/debug/cookie_apply_error_20260321_025903.png",
+  "visible_buttons": [
+    {
+      "text": "Reload",
+      "class": "blue-button text-button",
+      "id": "reload-button",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    },
+    {
+      "text": "Details",
+      "class": "secondary-button text-button\n              small-link ",
+      "id": "details-button",
+      "ariaLabel": null,
+      "dataTestid": null,
+      "disabled": false
+    }
+  ],
+  "visible_inputs": [],
+  "iframes": []
+}

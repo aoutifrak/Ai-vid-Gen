@@ -28,7 +28,7 @@ FLAGS=(
     "--no-default-browser-check"
     "--disable-background-networking"
     "--disable-client-side-phishing-detection"
-    "--disable-default-apps"
+    "--disable-default-apps"a
     "--disable-hang-monitor"
     "--disable-popup-blocking"
     "--disable-prompt-on-repost"

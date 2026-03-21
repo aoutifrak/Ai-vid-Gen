@@ -1,0 +1,20 @@
+{
+  "timestamp": "20260321_033240",
+  "prefix": "gen_attempt_1",
+  "url": "https://arena.ai/",
+  "state": "HOMEPAGE_LOGGED_OUT",
+  "state_history": [
+    {
+      "state": "HOMEPAGE_LOGGED_OUT",
+      "url": "https://arena.ai/",
+      "time": 1774063945.9085865
+    }
+  ],
+  "error": {
+    "type": "Error",
+    "message": "Page.goto: net::ERR_ABORTED at https://arena.ai/video\nCall log:\n  - navigating to \"https://arena.ai/video\", waiting until \"domcontentloaded\"\n"
+  },
+  "html_file": "/home/aoutifra/Desktop/yt/data/debug/gen_attempt_1_20260321_033240.html",
+  "screenshot_error": "Page.screenshot: Timeout 30000ms exceeded.\nCall log:\n  - taking page screenshot\n",
+  "element_analysis_error": "Page.evaluate: Execution context was destroyed, most likely because of a navigation"
+}

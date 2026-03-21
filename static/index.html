@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SortsMaker - Video Pipeline</title>
+    <style>
+        :root {
+            --bg-primary: #0f0f0f;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --border: #333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-secondary);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Main Layout */
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: calc(100vh - 60px);
+        }
+
+        /* Sidebar - Scene List */
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .sidebar-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .scene-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0.5rem;
+        }
+
+        .scene-item {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .scene-item:hover {
+            border-color: var(--accent);
+        }
+
+        .scene-item.active {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .scene-item.generating {
+            border-color: var(--warning);
+            animation: pulse 2s infinite;
+        }
+
+        .scene-item.completed {
+            border-left: 3px solid var(--success);
+        }
+
+        .scene-item.failed {
+            border-left: 3px solid var(--error);
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .scene-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .scene-id {
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .scene-status {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            background: var(--bg-secondary);
+        }
+
+        .scene-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        /* Main Content - Editor */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .editor-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+
+        .editor-section {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .editor-section h3 {
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: auto;
+        }
+
+        .tags-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            min-height: 44px;
+        }
+
+        .tag {
+            background: var(--accent);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .tag button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            padding: 0 0.25rem;
+        }
+
+        .tags-input input {
+            flex: 1;
+            min-width: 100px;
+            background: transparent;
+            border: none;
+            padding: 0.25rem;
+        }
+
+        .tags-input input:focus {
+            outline: none;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-secondary);
+        }
+
+        .btn-danger {
+            background: var(--error);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #16a34a;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Editor Actions */
+        .editor-actions {
+            display: flex;
+            justify-content: space-between;
+            padding: 1rem 2rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+
+        .action-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            padding: 1rem 2rem;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border);
+            display: none;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .progress-track {
+            height: 8px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            transition: width 0.3s;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .empty-state h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 1.125rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.5rem;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 1rem;
+            right: 1rem;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+        }
+
+        .toast.success {
+            border-left: 3px solid var(--success);
+        }
+
+        .toast.error {
+            border-left: 3px solid var(--error);
+        }
+
+        .toast.warning {
+            border-left: 3px solid var(--warning);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Status indicator */
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+        }
+
+        .status-indicator.connected {
+            background: var(--success);
+        }
+
+        .status-indicator.disconnected {
+            background: var(--error);
+        }
+
+        /* JSON Editor */
+        .json-editor {
+            font-family: 'Monaco', 'Consolas', monospace;
+            font-size: 0.8rem;
+            min-height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">SortsMaker</div>
+        <div class="header-actions">
+            <div class="status-indicator" id="wsStatus" title="WebSocket Status"></div>
+            <button class="btn btn-secondary btn-sm" onclick="importPrompt()">Import</button>
+            <button class="btn btn-secondary btn-sm" onclick="exportPrompt()">Export</button>
+            <button class="btn btn-success btn-sm" id="generateAllBtn" onclick="generateAll()">Generate All</button>
+            <button class="btn btn-danger btn-sm" id="stopBtn" onclick="stopGeneration()" style="display: none;">Stop</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Sidebar: Scene List -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>Scenes</h2>
+                <button class="btn btn-primary btn-sm" onclick="addScene()">+ Add Scene</button>
+            </div>
+            <div class="scene-list" id="sceneList">
+                <!-- Scenes will be rendered here -->
+            </div>
+        </aside>
+
+        <!-- Main Content: Editor -->
+        <main class="main-content">
+            <!-- Progress Bar -->
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-info">
+                    <span id="progressStatus">Generating...</span>
+                    <span id="progressCount">0/0</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Editor -->
+            <div class="editor-container" id="editorContainer">
+                <div class="empty-state" id="emptyState">
+                    <h3>No Scene Selected</h3>
+                    <p>Select a scene from the sidebar or create a new one to get started.</p>
+                    <button class="btn btn-primary" onclick="addScene()">Create Scene</button>
+                </div>
+
+                <div id="sceneEditor" style="display: none;">
+                    <!-- Basic Info -->
+                    <div class="editor-section">
+                        <h3>Basic Information</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Scene ID</label>
+                                <input type="number" id="sceneId" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-group">
+                                    <input type="checkbox" id="continuousWithPrevious">
+                                    Continuous with Previous Scene
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Description</label>
+                            <textarea id="description" placeholder="Describe the scene visually..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Narration</label>
+                            <textarea id="narration" placeholder="Narration text for voiceover..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Negative Prompt (optional)</label>
+                            <input type="text" id="negativePrompt" placeholder="What to avoid in generation...">
+                        </div>
+                    </div>
+
+                    <!-- Animation Instructions -->
+                    <div class="editor-section">
+                        <h3>Animation Instructions</h3>
+                        <div class="form-group">
+                            <label>Main Actions</label>
+                            <div class="tags-input" id="mainActionsContainer">
+                                <input type="text" id="mainActionsInput" placeholder="Type and press Enter...">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Camera Effects</label>
+                            <div class="tags-input" id="cameraEffectsContainer">
+                                <input type="text" id="cameraEffectsInput" placeholder="Type and press Enter...">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Style</label>
+                                <input type="text" id="animationStyle" placeholder="e.g., cinematic, realistic">
+                            </div>
+                            <div class="form-group">
+                                <label>Emotion/Tone</label>
+                                <input type="text" id="emotionTone" placeholder="e.g., hopeful, tense">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audio Guide -->
+                    <div class="editor-section">
+                        <h3>Audio Guide</h3>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Background Music</label>
+                                <input type="text" id="backgroundMusic" placeholder="e.g., soft piano, dramatic strings">
+                            </div>
+                            <div class="form-group">
+                                <label>Sound Effects</label>
+                                <input type="text" id="soundEffects" placeholder="e.g., rain, footsteps">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editor Actions -->
+            <div class="editor-actions" id="editorActions" style="display: none;">
+                <div class="action-group">
+                    <button class="btn btn-danger btn-sm" onclick="deleteCurrentScene()">Delete Scene</button>
+                </div>
+                <div class="action-group">
+                    <button class="btn btn-secondary" onclick="resetScene()">Reset</button>
+                    <button class="btn btn-primary" onclick="saveScene()">Save Scene</button>
+                    <button class="btn btn-success" onclick="regenerateCurrentScene()">Regenerate</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Import Modal -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Import Prompt</h3>
+                <button class="modal-close" onclick="closeModal('importModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Paste JSON or upload a file</label>
+                    <textarea id="importJson" class="json-editor" placeholder='[{"scene_id": 1, "description": "..."}]'></textarea>
+                </div>
+                <input type="file" id="importFile" accept=".json" style="display: none;" onchange="handleFileImport(event)">
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">Upload File</button>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('importModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="doImport()">Import</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // State
+        let scenes = [];
+        let currentSceneId = null;
+        let mainActions = [];
+        let cameraEffects = [];
+        let ws = null;
+
+        // API Base URL
+        const API_BASE = '';
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadScenes();
+            connectWebSocket();
+            setupTagInputs();
+        });
+
+        // WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}/ws/progress`);
+
+            ws.onopen = () => {
+                document.getElementById('wsStatus').classList.add('connected');
+                document.getElementById('wsStatus').classList.remove('disconnected');
+            };
+
+            ws.onclose = () => {
+                document.getElementById('wsStatus').classList.remove('connected');
+                document.getElementById('wsStatus').classList.add('disconnected');
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleProgressUpdate(data);
+            };
+        }
+
+        function handleProgressUpdate(data) {
+            const progressBar = document.getElementById('progressBar');
+            const progressStatus = document.getElementById('progressStatus');
+            const progressCount = document.getElementById('progressCount');
+            const progressFill = document.getElementById('progressFill');
+            const generateBtn = document.getElementById('generateAllBtn');
+            const stopBtn = document.getElementById('stopBtn');
+
+            if (data.status === 'idle') {
+                progressBar.classList.remove('active');
+                generateBtn.style.display = '';
+                stopBtn.style.display = 'none';
+                return;
+            }
+
+            const completed = data.completed_scenes?.length || 0;
+            const total = data.total_scenes || 0;
+            const percent = total > 0 ? (completed / total) * 100 : 0;
+
+            progressBar.classList.add('active');
+            progressStatus.textContent = data.message || data.status;
+            progressCount.textContent = `${completed}/${total}`;
+            progressFill.style.width = `${percent}%`;
+
+            generateBtn.style.display = 'none';
+            stopBtn.style.display = '';
+
+            // Update scene list styling
+            document.querySelectorAll('.scene-item').forEach(el => {
+                const sceneId = parseInt(el.dataset.sceneId);
+                el.classList.remove('generating', 'completed', 'failed');
+                if (data.current_scene === sceneId) {
+                    el.classList.add('generating');
+                } else if (data.completed_scenes?.includes(sceneId)) {
+                    el.classList.add('completed');
+                } else if (data.failed_scenes?.includes(sceneId)) {
+                    el.classList.add('failed');
+                }
+            });
+
+            if (data.status === 'completed' || data.status === 'error' || data.status === 'cancelled') {
+                generateBtn.style.display = '';
+                stopBtn.style.display = 'none';
+
+                if (data.status === 'completed') {
+                    showToast('Generation completed!', 'success');
+                } else if (data.status === 'error') {
+                    showToast(data.message || 'Generation failed', 'error');
+                }
+            }
+        }
+
+        // API Functions
+        async function loadScenes() {
+            try {
+                const response = await fetch(`${API_BASE}/api/scenes`);
+                scenes = await response.json();
+                renderSceneList();
+            } catch (error) {
+                console.error('Failed to load scenes:', error);
+                showToast('Failed to load scenes', 'error');
+            }
+        }
+
+        async function saveScene() {
+            if (!currentSceneId) return;
+
+            const sceneData = getFormData();
+
+            try {
+                const response = await fetch(`${API_BASE}/api/scenes/${currentSceneId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(sceneData)
+                });
+
+                if (response.ok) {
+                    showToast('Scene saved', 'success');
+                    loadScenes();
+                } else {
+                    throw new Error('Failed to save');
+                }
+            } catch (error) {
+                showToast('Failed to save scene', 'error');
+            }
+        }
+
+        async function addScene() {
+            const newScene = {
+                scene_id: scenes.length > 0 ? Math.max(...scenes.map(s => s.scene_id)) + 1 : 1,
+                description: '',
+                narration: '',
+                continuous_with_previous: scenes.length > 0,
+                animation_instructions: {
+                    main_actions: [],
+                    camera_effects: [],
+                    style: '',
+                    emotion_tone: ''
+                },
+                audio_guide: {
+                    background_music: '',
+                    sound_effects: ''
+                }
+            };
+
+            try {
+                const response = await fetch(`${API_BASE}/api/scenes`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newScene)
+                });
+
+                if (response.ok) {
+                    const created = await response.json();
+                    await loadScenes();
+                    selectScene(created.scene_id);
+                    showToast('Scene created', 'success');
+                }
+            } catch (error) {
+                showToast('Failed to create scene', 'error');
+            }
+        }
+
+        async function deleteCurrentScene() {
+            if (!currentSceneId) return;
+            if (!confirm('Are you sure you want to delete this scene?')) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/scenes/${currentSceneId}`, {
+                    method: 'DELETE'
+                });
+
+                if (response.ok) {
+                    currentSceneId = null;
+                    showEmptyState();
+                    await loadScenes();
+                    showToast('Scene deleted', 'success');
+                }
+            } catch (error) {
+                showToast('Failed to delete scene', 'error');
+            }
+        }
+
+        async function generateAll() {
+            try {
+                const response = await fetch(`${API_BASE}/api/generate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fresh: false })
+                });
+
+                if (response.ok) {
+                    showToast('Generation started', 'success');
+                } else {
+                    const error = await response.json();
+                    showToast(error.detail || 'Failed to start', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to start generation', 'error');
+            }
+        }
+
+        async function regenerateCurrentScene() {
+            if (!currentSceneId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/api/generate/scene/${currentSceneId}?fresh=true`, {
+                    method: 'POST'
+                });
+
+                if (response.ok) {
+                    showToast(`Regenerating scene ${currentSceneId}`, 'success');
+                } else {
+                    const error = await response.json();
+                    showToast(error.detail || 'Failed to regenerate', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to regenerate scene', 'error');
+            }
+        }
+
+        async function stopGeneration() {
+            try {
+                await fetch(`${API_BASE}/api/generate/stop`, { method: 'POST' });
+                showToast('Generation stopped', 'warning');
+            } catch (error) {
+                showToast('Failed to stop generation', 'error');
+            }
+        }
+
+        // UI Functions
+        function renderSceneList() {
+            const list = document.getElementById('sceneList');
+            list.innerHTML = scenes.map(scene => `
+                <div class="scene-item ${scene.scene_id === currentSceneId ? 'active' : ''}"
+                     data-scene-id="${scene.scene_id}"
+                     onclick="selectScene(${scene.scene_id})">
+                    <div class="scene-header">
+                        <span class="scene-id">Scene ${scene.scene_id}</span>
+                        <span class="scene-status">${scene.continuous_with_previous ? 'Continuous' : 'Fresh'}</span>
+                    </div>
+                    <div class="scene-description">${scene.description || 'No description'}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectScene(sceneId) {
+            currentSceneId = sceneId;
+            const scene = scenes.find(s => s.scene_id === sceneId);
+
+            if (!scene) return;
+
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('sceneEditor').style.display = 'block';
+            document.getElementById('editorActions').style.display = 'flex';
+
+            // Populate form
+            document.getElementById('sceneId').value = scene.scene_id;
+            document.getElementById('description').value = scene.description || '';
+            document.getElementById('narration').value = scene.narration || '';
+            document.getElementById('negativePrompt').value = scene.negative_prompt || '';
+            document.getElementById('continuousWithPrevious').checked = scene.continuous_with_previous || false;
+
+            // Animation instructions
+            const anim = scene.animation_instructions || {};
+            mainActions = [...(anim.main_actions || [])];
+            cameraEffects = [...(anim.camera_effects || [])];
+            renderTags('mainActionsContainer', mainActions);
+            renderTags('cameraEffectsContainer', cameraEffects);
+            document.getElementById('animationStyle').value = anim.style || '';
+            document.getElementById('emotionTone').value = anim.emotion_tone || '';
+
+            // Audio guide
+            const audio = scene.audio_guide || {};
+            document.getElementById('backgroundMusic').value = audio.background_music || '';
+            document.getElementById('soundEffects').value = audio.sound_effects || '';
+
+            // Update scene list
+            document.querySelectorAll('.scene-item').forEach(el => {
+                el.classList.toggle('active', parseInt(el.dataset.sceneId) === sceneId);
+            });
+        }
+
+        function showEmptyState() {
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('sceneEditor').style.display = 'none';
+            document.getElementById('editorActions').style.display = 'none';
+        }
+
+        function resetScene() {
+            if (currentSceneId) {
+                selectScene(currentSceneId);
+            }
+        }
+
+        function getFormData() {
+            return {
+                description: document.getElementById('description').value,
+                narration: document.getElementById('narration').value,
+                negative_prompt: document.getElementById('negativePrompt').value,
+                continuous_with_previous: document.getElementById('continuousWithPrevious').checked,
+                animation_instructions: {
+                    main_actions: mainActions,
+                    camera_effects: cameraEffects,
+                    style: document.getElementById('animationStyle').value,
+                    emotion_tone: document.getElementById('emotionTone').value
+                },
+                audio_guide: {
+                    background_music: document.getElementById('backgroundMusic').value,
+                    sound_effects: document.getElementById('soundEffects').value
+                }
+            };
+        }
+
+        // Tag Input
+        function setupTagInputs() {
+            setupTagInput('mainActionsInput', 'mainActionsContainer', () => mainActions, (v) => mainActions = v);
+            setupTagInput('cameraEffectsInput', 'cameraEffectsContainer', () => cameraEffects, (v) => cameraEffects = v);
+        }
+
+        function setupTagInput(inputId, containerId, getter, setter) {
+            const input = document.getElementById(inputId);
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' && input.value.trim()) {
+                    e.preventDefault();
+                    const tags = getter();
+                    tags.push(input.value.trim());
+                    setter(tags);
+                    renderTags(containerId, tags);
+                    input.value = '';
+                }
+            });
+        }
+
+        function renderTags(containerId, tags) {
+            const container = document.getElementById(containerId);
+            const input = container.querySelector('input');
+            container.innerHTML = '';
+
+            tags.forEach((tag, index) => {
+                const tagEl = document.createElement('span');
+                tagEl.className = 'tag';
+                tagEl.innerHTML = `${tag}<button onclick="removeTag('${containerId}', ${index})">&times;</button>`;
+                container.appendChild(tagEl);
+            });
+
+            container.appendChild(input);
+        }
+
+        function removeTag(containerId, index) {
+            if (containerId === 'mainActionsContainer') {
+                mainActions.splice(index, 1);
+                renderTags(containerId, mainActions);
+            } else if (containerId === 'cameraEffectsContainer') {
+                cameraEffects.splice(index, 1);
+                renderTags(containerId, cameraEffects);
+            }
+        }
+
+        // Import/Export
+        function importPrompt() {
+            document.getElementById('importModal').classList.add('active');
+        }
+
+        function exportPrompt() {
+            const dataStr = JSON.stringify(scenes, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'prompt.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function handleFileImport(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('importJson').value = e.target.result;
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        async function doImport() {
+            const jsonText = document.getElementById('importJson').value;
+            try {
+                let data = JSON.parse(jsonText);
+
+                // Handle both array and object formats
+                if (Array.isArray(data)) {
+                    data = { scenes: data };
+                }
+
+                const response = await fetch(`${API_BASE}/api/prompt/import`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    closeModal('importModal');
+                    await loadScenes();
+                    showToast('Prompt imported successfully', 'success');
+                } else {
+                    throw new Error('Import failed');
+                }
+            } catch (error) {
+                showToast('Invalid JSON format', 'error');
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Toast
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
