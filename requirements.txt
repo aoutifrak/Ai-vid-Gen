@@ -5,14 +5,12 @@ python-dotenv
 # Browser automation (Chrome + Playwright)
 playwright
 
-Generating
 # Video processing
 ffmpeg-python
 opencv-python
 
 # Image processing (for frame extraction reference)
 Pillow
-
 
 # Data handling
 dataclasses-json
@@ -28,4 +26,8 @@ requests
 
 # Free reCAPTCHA audio solver support
 SpeechRecognition
+
+# ─── Web API & Frontend ──────────────────────────────
+fastapi
+uvicorn[standard]
 
