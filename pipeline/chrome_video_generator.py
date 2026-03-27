@@ -1,0 +1,723 @@
+"""
+chrome_video_generator.py — Generate video clips via Grok using real Chrome browser.
+
+Launches a real Google Chrome browser with CDP (Chrome DevTools Protocol)
+and uses Playwright to automate Grok's /imagine page for AI video generation.
+Persistent Chrome user-data-dir preserves login sessions across runs.
+"""
+
+import os
+import re
+import time
+import json
+import base64
+import signal
+import logging
+import subprocess
+from pathlib import Path
+from typing import Optional
+from dataclasses import dataclass
+
+logger = logging.getLogger(__name__)
+
+# Chrome binary search paths
+CHROME_PATHS = [
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
+]
+
+# Default CDP port for the Grok Chrome instance
+GROK_CDP_PORT = 9222
+
+
+@dataclass
+class GenerationResult:
+    """Result from a single video clip generation."""
+    success: bool
+    video_path: str = ""
+    error: str = ""
+    duration: float = 0.0
+    generation_time: float = 0
+    prompt_used: str = ""
+    summary: str = ""
+    rate_limited: bool = False
+
+
+class ChromeVideoGenerator:
+    """Generate video clips through Grok's /imagine page using real Chrome + CDP."""
+
+    def __init__(
+        self,
+        profile_name: str = "grok_default",
+        headless: bool = True,
+        grok_url: str = "https://grok.com",
+        timeout: int = 300,
+        max_retries: int = 3,
+        download_dir: str = "",
+        cdp_host: str = "127.0.0.1",
+        cdp_port: int = GROK_CDP_PORT,
+        docker_chrome: bool = False,
+    ):
+        self.profile_name = profile_name
+        self.headless = headless
+        self.grok_url = grok_url
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.cdp_host = cdp_host
+        self.cdp_port = cdp_port
+        self.docker_chrome = docker_chrome
+
+        from pipeline.config import PROJECT_ROOT
+        self.project_root = PROJECT_ROOT
+        self.data_dir = PROJECT_ROOT / "credentials" / "chrome_grok_profile" / profile_name
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+
+        self.download_dir = Path(download_dir) if download_dir else PROJECT_ROOT / "data" / "temp_clips"
+        self.download_dir.mkdir(parents=True, exist_ok=True)
+
+        self._chrome_proc: Optional[subprocess.Popen] = None
+        self._chrome_log = None
+        self._playwright = None
+        self._browser = None
+        self._ctx = None
+        self._page = None
+        self._on_imagine = False
+        self._known_video_urls: set = set()
+
+    # ── Chrome binary discovery ──────────────────────────────────────
+
+    @staticmethod
+    def _find_chrome() -> Optional[str]:
+        for p in CHROME_PATHS:
+            if os.path.isfile(p):
+                return p
+        return None
+
+    # ── Stale lock cleanup ───────────────────────────────────────────
+
+    def _remove_stale_locks(self):
+        """Remove stale Chrome lock files that prevent startup."""
+        for name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+            lock = self.data_dir / name
+            if lock.exists() or lock.is_symlink():
+                try:
+                    lock.unlink()
+                except Exception:
+                    pass
+
+    # ── Kill existing CDP processes ──────────────────────────────────
+
+    def _kill_existing_cdp(self):
+        """Kill any process using our CDP port."""
+        try:
+            result = subprocess.run(
+                ["lsof", "-ti", f":{self.cdp_port}"],
+                capture_output=True, text=True, timeout=5,
+            )
+            for pid in result.stdout.strip().split("\n"):
+                pid = pid.strip()
+                if pid and pid.isdigit():
+                    os.kill(int(pid), signal.SIGTERM)
+            if result.stdout.strip():
+                time.sleep(2)
+        except Exception:
+            pass
+
+    # ── Launch Chrome subprocess ─────────────────────────────────────
+
+    def _launch_chrome(self):
+        """Launch a local Chrome process with CDP remote debugging."""
+        chrome = self._find_chrome()
+        if not chrome:
+            raise RuntimeError(
+                "Chrome not found — install google-chrome-stable:\n"
+                "  wget -qO- https://dl.google.com/linux/linux_signing_key.pub | sudo gpg --dearmor -o /usr/share/keyrings/google-chrome.gpg\n"
+                '  echo "deb [arch=amd64 signed-by=/usr/share/keyrings/google-chrome.gpg] http://dl.google.com/linux/chrome/deb/ stable main" | sudo tee /etc/apt/sources.list.d/google-chrome.list\n'
+                "  sudo apt update && sudo apt install -y google-chrome-stable"
+            )
+
+        self._kill_existing_cdp()
+        self._remove_stale_locks()
+
+        if not self.headless and not os.environ.get("DISPLAY"):
+            os.environ["DISPLAY"] = ":0.0"
+
+        cmd = [
+            chrome,
+            f"--remote-debugging-port={self.cdp_port}",
+            f"--user-data-dir={self.data_dir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-background-networking",
+            "--disable-client-side-phishing-detection",
+            "--disable-default-apps",
+            "--disable-hang-monitor",
+            "--disable-popup-blocking",
+            "--disable-prompt-on-repost",
+            "--disable-sync",
+            "--disable-gpu",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--disable-setuid-sandbox",
+            "--metrics-recording-only",
+            "--safebrowsing-disable-auto-update",
+            "--window-size=1920,1080",
+        ]
+        if self.headless:
+            cmd.append("--headless=new")
+
+        cmd.append("about:blank")
+
+        logger.info("Launching Chrome on CDP port %d (headless=%s) ...", self.cdp_port, self.headless)
+        log_path = self.project_root / "data" / "chrome_grok_stderr.log"
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        self._chrome_log = open(log_path, "w")
+        self._chrome_proc = subprocess.Popen(
+            cmd, stdout=subprocess.DEVNULL, stderr=self._chrome_log,
+        )
+
+        # Wait for CDP to be ready
+        import urllib.request
+        for i in range(30):
+            time.sleep(1)
+            try:
+                resp = urllib.request.urlopen(
+                    f"http://{self.cdp_host}:{self.cdp_port}/json/version", timeout=2
+                )
+                if "webSocketDebuggerUrl" in resp.read().decode():
+                    logger.info("Chrome CDP ready (took %ds)", i + 1)
+                    return
+            except Exception:
+                pass
+        raise RuntimeError(f"Chrome did not start on CDP port {self.cdp_port} within 30s")
+
+    # ── Connect Playwright to CDP ────────────────────────────────────
+
+    def _connect_playwright(self):
+        """Connect Playwright to the running Chrome CDP endpoint."""
+        from playwright.sync_api import sync_playwright
+
+        self._playwright = sync_playwright().start()
+        cdp_url = f"http://{self.cdp_host}:{self.cdp_port}"
+        self._browser = self._playwright.chromium.connect_over_cdp(cdp_url)
+
+        if self._browser.contexts:
+            self._ctx = self._browser.contexts[0]
+        else:
+            self._ctx = self._browser.new_context()
+
+        if self._ctx.pages:
+            self._page = self._ctx.pages[0]
+        else:
+            self._page = self._ctx.new_page()
+
+        self._on_imagine = False
+        logger.info("Playwright connected to Chrome CDP")
+
+    # ── Public browser lifecycle ─────────────────────────────────────
+
+    def start_browser(self):
+        """Start Chrome and connect Playwright."""
+        if self._ctx is not None:
+            return
+
+        if self.docker_chrome:
+            # Docker Chrome: just connect to existing CDP endpoint
+            logger.info("Connecting to Docker Chrome at %s:%d ...", self.cdp_host, self.cdp_port)
+            self._connect_playwright()
+        else:
+            # Local Chrome: launch process then connect
+            self._launch_chrome()
+            self._connect_playwright()
+
+        logger.info("Chrome started, profile: %s", self.profile_name)
+
+    def stop_browser(self):
+        """Disconnect Playwright and stop Chrome."""
+        try:
+            if self._playwright:
+                self._playwright.stop()
+                self._playwright = None
+        except Exception:
+            pass
+
+        self._browser = None
+        self._ctx = None
+        self._page = None
+        self._on_imagine = False
+
+        if self._chrome_proc:
+            try:
+                self._chrome_proc.terminate()
+                self._chrome_proc.wait(timeout=5)
+            except Exception:
+                try:
+                    self._chrome_proc.kill()
+                except Exception:
+                    pass
+            self._chrome_proc = None
+
+        if self._chrome_log:
+            try:
+                self._chrome_log.close()
+            except Exception:
+                pass
+            self._chrome_log = None
+
+        logger.info("Browser stopped")
+
+    def ensure_browser(self):
+        """Ensure the browser is running; start if needed."""
+        if self._ctx is None or self._page is None:
+            self.start_browser()
+
+    # ── Authentication ───────────────────────────────────────────────
+
+    def authenticate(self) -> bool:
+        """Open Chrome for the user to log into Grok interactively."""
+        chrome = self._find_chrome()
+        if not chrome:
+            logger.error("Chrome not found — install google-chrome-stable")
+            return False
+
+        print("\n🌐 Opening Chrome for Grok login ...")
+        print("   1) Log in with your SuperGrok / X account")
+        print("   2) Make sure you can generate videos on /imagine")
+        print("   3) Close the browser window when done\n")
+
+        self._kill_existing_cdp()
+        self._remove_stale_locks()
+
+        if not os.environ.get("DISPLAY"):
+            os.environ["DISPLAY"] = ":0.0"
+
+        # Launch Chrome headed for interactive login
+        auth_port = self.cdp_port + 100  # Use a different port to avoid conflicts
+        cmd = [
+            chrome,
+            f"--remote-debugging-port={auth_port}",
+            f"--user-data-dir={self.data_dir}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--disable-sync",
+            "--no-sandbox",
+            "--disable-dev-shm-usage",
+            "--window-size=1280,720",
+            f"{self.grok_url}/imagine",
+        ]
+
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            # Wait for the user to close Chrome
+            proc.wait()
+
+            marker = self.data_dir / "authenticated.json"
+            marker.write_text(json.dumps({
+                "profile": self.profile_name,
+                "authenticated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            }, indent=2))
+            print("✅ Authentication saved.")
+            return True
+        except Exception as e:
+            logger.error("Auth failed: %s", e)
+            return False
+
+    def is_authenticated(self) -> bool:
+        return (self.data_dir / "authenticated.json").exists()
+
+    # ── Navigation ───────────────────────────────────────────────────
+
+    def _ensure_on_imagine(self, page):
+        """Navigate to /imagine if not already there."""
+        if self._on_imagine:
+            url = page.url
+            if "/imagine" in url:
+                return
+        imagine_url = self.grok_url.rstrip("/") + "/imagine"
+        logger.info("Navigating to %s", imagine_url)
+        page.goto(imagine_url, wait_until="domcontentloaded", timeout=60_000)
+        time.sleep(4)
+        self._wait_for_cloudflare(page)
+        try:
+            page.wait_for_selector('[contenteditable="true"]', timeout=20_000)
+        except Exception:
+            logger.warning("Prompt input not found (URL: %s)", page.url)
+        self._known_video_urls = self._get_all_video_urls(page)
+        self._on_imagine = True
+
+    # ── Clip generation ──────────────────────────────────────────────
+
+    def generate_clip(
+        self,
+        prompt_text: str,
+        output_path: str | Path,
+        reference_frame: Optional[str | Path] = None,
+        reference_frames: Optional[list[str | Path]] = None,
+        clip_duration: float = 7.0,
+    ) -> GenerationResult:
+        """Generate a single video clip via Grok /imagine."""
+        frames: list[str | Path] = []
+        if reference_frames:
+            frames = list(reference_frames)
+        elif reference_frame:
+            frames = [reference_frame]
+        try:
+            result = self._do_generate(prompt_text, output_path, frames, clip_duration)
+        except Exception as e:
+            logger.exception("generate_clip error: %s", e)
+            result = {"success": False, "error": str(e)}
+        return GenerationResult(
+            success=result.get("success", False),
+            video_path=result.get("video_path", ""),
+            error=result.get("error", ""),
+            generation_time=result.get("generation_time", 0),
+            prompt_used=prompt_text[:500],
+            summary=result.get("summary", ""),
+            rate_limited=result.get("rate_limited", False),
+        )
+
+    def _do_generate(self, prompt_text, output_path, reference_frames: list, clip_duration):
+        start_time = time.time()
+        output_path = Path(output_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        valid_frames = [f for f in reference_frames if Path(f).exists()] if reference_frames else []
+
+        self.ensure_browser()
+        page = self._page
+
+        for attempt in range(self.max_retries):
+            try:
+                logger.info("Generating clip (attempt %d/%d): %s", attempt + 1, self.max_retries, output_path.name)
+                self._on_imagine = False
+                self._ensure_on_imagine(page)
+
+                if self._needs_login(page):
+                    return {"success": False, "error": "Not logged in — run: python main.py --auth"}
+
+                self._select_video_mode(page)
+
+                if valid_frames:
+                    self._upload_reference_frames(page, valid_frames)
+
+                before_urls = self._get_all_video_urls(page)
+                self._fill_and_submit(page, prompt_text)
+
+                new_url = self._wait_for_new_video(page, before_urls)
+                if not new_url:
+                    body = page.inner_text("body")[:500]
+                    if "rate" in body.lower() or "limit" in body.lower():
+                        return {"success": False, "error": "Rate limited", "rate_limited": True}
+                    err = "Video generation timed out"
+                    logger.warning("Attempt %d: %s", attempt + 1, err)
+                    if attempt < self.max_retries - 1:
+                        self._on_imagine = False
+                        time.sleep(10)
+                        continue
+                    return {"success": False, "error": err}
+
+                ok = self._download_video(page, new_url, output_path)
+                if not ok:
+                    if attempt < self.max_retries - 1:
+                        time.sleep(5)
+                        continue
+                    return {"success": False, "error": "Download failed"}
+
+                self._known_video_urls.add(new_url)
+                gen_time = time.time() - start_time
+                logger.info("✅ Clip generated: %s (%.1fs)", output_path.name, gen_time)
+                return {
+                    "success": True,
+                    "video_path": str(output_path),
+                    "generation_time": gen_time,
+                    "summary": f"Generated {clip_duration}s clip",
+                }
+            except Exception as e:
+                logger.error("Attempt %d failed: %s", attempt + 1, e)
+                if attempt < self.max_retries - 1:
+                    self._on_imagine = False
+                    time.sleep(5)
+                    continue
+                return {
+                    "success": False,
+                    "error": f"All {self.max_retries} attempts failed: {e}",
+                    "generation_time": time.time() - start_time,
+                }
+        return {"success": False, "error": "Exhausted retries"}
+
+    # ── Cloudflare handling ──────────────────────────────────────────
+
+    def _wait_for_cloudflare(self, page, timeout=30):
+        try:
+            body = (page.inner_text("body") or "")[:800].lower()
+        except Exception:
+            body = ""
+        if "challenge" not in body and "cloudflare" not in body:
+            return
+        logger.info("Cloudflare challenge detected, waiting...")
+        for _ in range(timeout):
+            time.sleep(1)
+            try:
+                b = (page.inner_text("body") or "")[:500].lower()
+                if "challenge" not in b and "cloudflare" not in b:
+                    logger.info("Cloudflare resolved")
+                    time.sleep(2)
+                    return
+            except Exception:
+                continue
+
+    # ── Login detection ──────────────────────────────────────────────
+
+    def _needs_login(self, page) -> bool:
+        url = page.url.lower()
+        if "/login" in url or "/signin" in url or "/auth/" in url:
+            return True
+        inp = page.query_selector('[contenteditable="true"].tiptap, .ProseMirror[contenteditable]')
+        return inp is None
+
+    # ── Video mode selection ─────────────────────────────────────────
+
+    def _select_video_mode(self, page):
+        try:
+            btn = page.query_selector('button[aria-label="Model select"]')
+            if not btn or not btn.is_visible():
+                return
+            text = (btn.inner_text() or "").strip()
+            if "Video" in text:
+                return
+            btn.click()
+            time.sleep(1)
+            for sel in [
+                '[data-radix-collection-item]:has-text("Video")',
+                '[role="menuitem"]:has-text("Video")',
+                '[role="option"]:has-text("Video")',
+            ]:
+                opt = page.query_selector(sel)
+                if opt and opt.is_visible():
+                    opt.click()
+                    time.sleep(1)
+                    logger.info("Selected Video mode")
+                    return
+            items = page.query_selector_all('[data-radix-collection-item], [role="menuitem"], [role="option"]')
+            for item in items:
+                try:
+                    t = (item.inner_text() or "").strip()
+                    if "Video" in t or "video" in t:
+                        item.evaluate("el => el.click()")
+                        time.sleep(1)
+                        return
+                except Exception:
+                    continue
+            page.keyboard.press("Escape")
+            time.sleep(0.5)
+        except Exception as e:
+            logger.warning("select_video_mode error: %s", e)
+
+    # ── Reference frame upload ───────────────────────────────────────
+
+    def _upload_reference_frames(self, page, frame_paths: list) -> bool:
+        paths = [str(Path(fp)) for fp in frame_paths if Path(fp).exists()]
+        if not paths:
+            logger.error("No valid reference frames to upload")
+            return False
+        uploaded = False
+        try:
+            fi = page.query_selector('input[type="file"]')
+            if fi:
+                fi.set_input_files(paths)
+                uploaded = True
+            else:
+                for sel in ['button[aria-label="Attach"]', 'button[aria-label="Upload image"]']:
+                    btn = page.query_selector(sel)
+                    if btn and btn.is_visible():
+                        btn.click()
+                        time.sleep(1)
+                        fi = page.query_selector('input[type="file"]')
+                        if fi:
+                            fi.set_input_files(paths)
+                            uploaded = True
+                            break
+        except Exception as e:
+            logger.warning("Reference frames upload failed: %s", e)
+            return False
+        if not uploaded:
+            logger.warning("Could not find file input for upload")
+            return False
+        logger.info("Uploaded %d reference frames: %s", len(paths), [Path(p).name for p in paths])
+        time.sleep(3 + len(paths))
+        return True
+
+    # ── Prompt fill & submit ─────────────────────────────────────────
+
+    def _fill_and_submit(self, page, prompt_text: str):
+        inp = page.query_selector('[contenteditable="true"].tiptap')
+        if not inp or not inp.is_visible():
+            inp = page.query_selector('[contenteditable="true"]')
+        if not inp:
+            raise RuntimeError("Prompt input not found")
+        inp.evaluate("el => { el.scrollIntoView({block:'center'}); el.focus(); }")
+        time.sleep(0.3)
+        page.keyboard.press("Control+a")
+        time.sleep(0.1)
+        page.keyboard.press("Backspace")
+        time.sleep(0.3)
+        page.keyboard.type(prompt_text, delay=8)
+        time.sleep(0.5)
+        logger.info("Typed prompt (%d chars): %s", len(prompt_text), prompt_text[:80])
+        submit = page.query_selector('button[aria-label="Submit"]')
+        if submit and submit.is_visible() and submit.is_enabled():
+            submit.evaluate("el => el.click()")
+            logger.info("Submitted")
+        else:
+            page.keyboard.press("Enter")
+            logger.info("Submitted via Enter key")
+        time.sleep(3)
+
+    # ── Video URL detection ──────────────────────────────────────────
+
+    def _get_all_video_urls(self, page) -> set:
+        try:
+            urls = page.evaluate("""() => {
+                const urls = new Set();
+                document.querySelectorAll('video').forEach(v => {
+                    const s = v.src || v.currentSrc || '';
+                    if (s) urls.add(s);
+                    v.querySelectorAll('source').forEach(src => {
+                        const ss = src.src || '';
+                        if (ss) urls.add(ss);
+                    });
+                });
+                document.querySelectorAll('[src*=".mp4"]').forEach(el => {
+                    urls.add(el.src || el.getAttribute('src'));
+                });
+                return [...urls].filter(u => u && !u.includes('thumbnail'));
+            }""")
+            return set(urls)
+        except Exception:
+            return set()
+
+    def _wait_for_new_video(self, page, before_urls: set) -> Optional[str]:
+        timeout = self.timeout
+        logger.info("Waiting for new video (timeout: %ds)...", timeout)
+        poll_interval = 3
+        max_polls = timeout // poll_interval
+        for i in range(max_polls):
+            time.sleep(poll_interval)
+            elapsed = (i + 1) * poll_interval
+            try:
+                current_urls = self._get_all_video_urls(page)
+                new_urls = current_urls - before_urls - self._known_video_urls
+                if new_urls:
+                    url = next(iter(new_urls))
+                    logger.info("New video at %ds: %s", elapsed, url[:120])
+                    return url
+                if elapsed >= 9 and elapsed % 9 == 0:
+                    body = page.inner_text("body")[:600]
+                    if "Server failed" in body:
+                        logger.error("Grok returned 'Server failed'")
+                        return None
+                if elapsed % 30 == 0:
+                    logger.info("   ... waiting for video (%ds / %ds)", elapsed, timeout)
+            except Exception as e:
+                if i % 20 == 0:
+                    logger.debug("Poll error: %s", e)
+        logger.error("Timed out after %ds", timeout)
+        return None
+
+    # ── Video download ───────────────────────────────────────────────
+
+    def _download_video(self, page, video_url: str, output_path: Path) -> bool:
+        # Method 1: JS fetch inside browser context
+        if video_url.startswith("http"):
+            try:
+                b64 = page.evaluate("""async (url) => {
+                    try {
+                        const r = await fetch(url, {credentials:'include'});
+                        if (!r.ok) return {error: 'HTTP ' + r.status};
+                        const buf = await r.arrayBuffer();
+                        const bytes = new Uint8Array(buf);
+                        let bin = '';
+                        const chunk = 8192;
+                        for (let i = 0; i < bytes.length; i += chunk) {
+                            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+                        }
+                        return {b64: btoa(bin), size: bytes.length};
+                    } catch(e) { return {error: e.message}; }
+                }""", video_url)
+                if b64 and "b64" in b64:
+                    video_bytes = base64.b64decode(b64["b64"])
+                    output_path.write_bytes(video_bytes)
+                    size_kb = len(video_bytes) / 1024
+                    logger.info("Downloaded via JS: %s (%.1f KB)", output_path.name, size_kb)
+                    if size_kb > 50:
+                        return True
+            except Exception as e:
+                logger.warning("JS fetch error: %s", e)
+
+        # Method 2: Playwright request API
+        if video_url.startswith("http"):
+            try:
+                resp = page.request.get(video_url)
+                if resp.ok:
+                    data = resp.body()
+                    ct = resp.headers.get("content-type", "")
+                    if len(data) > 50_000 and ("video" in ct or "octet" in ct):
+                        output_path.write_bytes(data)
+                        logger.info("Downloaded via request: %s (%.1f KB)", output_path.name, len(data) / 1024)
+                        return True
+            except Exception as e:
+                logger.warning("request.get failed: %s", e)
+
+        # Method 3: curl with browser cookies
+        if video_url.startswith("http"):
+            try:
+                cookies = page.context.cookies()
+                cookie_str = "; ".join(f"{c['name']}={c['value']}" for c in cookies)
+                user_agent = page.evaluate("() => navigator.userAgent")
+                subprocess.run(
+                    ["curl", "-sL", "-o", str(output_path),
+                     "-H", f"Cookie: {cookie_str}",
+                     "-H", f"User-Agent: {user_agent}",
+                     "-H", "Referer: https://grok.com/imagine",
+                     video_url],
+                    capture_output=True, timeout=120,
+                )
+                if output_path.exists() and output_path.stat().st_size > 50_000:
+                    logger.info("Downloaded via curl: %s (%.1f KB)", output_path.name, output_path.stat().st_size / 1024)
+                    return True
+            except Exception as e:
+                logger.warning("curl failed: %s", e)
+
+        # Method 4: blob URL
+        if video_url.startswith("blob:"):
+            try:
+                b64 = page.evaluate("""async (url) => {
+                    const r = await fetch(url);
+                    const buf = await r.arrayBuffer();
+                    const bytes = new Uint8Array(buf);
+                    let bin = '';
+                    for (let i = 0; i < bytes.length; i += 8192) {
+                        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+                    }
+                    return btoa(bin);
+                }""", video_url)
+                if b64:
+                    video_bytes = base64.b64decode(b64)
+                    output_path.write_bytes(video_bytes)
+                    return len(video_bytes) > 50_000
+            except Exception as e:
+                logger.warning("Blob download failed: %s", e)
+
+        logger.error("All download methods failed for: %s", video_url[:120])
+        return False
+
+    # ── Context manager support ──────────────────────────────────────
+
+    def __enter__(self):
+        self.start_browser()
+        return self
+
+    def __exit__(self, *args):
+        self.stop_browser()
