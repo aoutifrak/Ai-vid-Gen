@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-main.py — Cinematic video generation pipeline via Botasaurus browser automation.
+main.py — Cinematic video generation pipeline.
 
-Reads prompt.json, creates/rotates Arena accounts, generates video clips
-via browser automation, extracts key frames for visual continuity,
-and merges everything into a final video.
+Supports two video generator backends (selectable via config.json "video_generator"):
+  - "grok"  : Scrape Grok /imagine page (manual login, cookie persistence)
+  - "arena" : Arena AI via Botasaurus (auto account creation & rotation)
 
 Usage:
     python main.py                # Normal run (resume-aware)
     python main.py --fresh        # Start fresh (ignore resume state)
+    python main.py --auth-grok    # Log in to Grok and save cookies, then exit
 """
 
 import sys
@@ -30,6 +31,7 @@ from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
 from pipeline.botasaurus_video_generator import BotasaurusVideoGenerator, GenerationResult
+from pipeline.grok_video_generator import GrokVideoGenerator
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
@@ -42,11 +44,13 @@ def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
+    parser.add_argument("--auth-grok", action="store_true",
+                        help="Log in to Grok manually and save cookies, then exit")
     # Legacy flags kept for API compatibility (ignored)
     parser.add_argument("--headless", action="store_true", help="(ignored)")
     parser.add_argument("--headed", action="store_true", help="(ignored)")
     parser.add_argument("--profile", default=None, help="(ignored)")
-    parser.add_argument("--generator", default=None, help="(ignored, always botasaurus)")
+    parser.add_argument("--generator", default=None, help="(ignored)")
     return parser.parse_args()
 
 
@@ -57,6 +61,18 @@ def main():
     # ── Logging ──────────────────────────────────────────────────────
     setup_logging(log_file=PROJECT_ROOT / "pipeline.log", level="INFO")
     logger = logging.getLogger("pipeline.main")
+
+    # ── Auth-only mode (Grok) ─────────────────────────────────────
+    if args.auth_grok:
+        gen = GrokVideoGenerator(
+            cookie_ttl=config.get("grok_cookie_ttl", 604800),
+        )
+        if gen.authenticate():
+            logger.info("Grok authentication successful — cookies saved")
+        else:
+            logger.error("Grok authentication failed")
+            sys.exit(1)
+        return
 
     # ── Preflight ────────────────────────────────────────────────────
     if not check_ffmpeg():
@@ -112,24 +128,42 @@ def main():
 
     progress = ProgressTracker(schedule.total_clips, logging.getLogger("pipeline.progress"))
 
-    # ── Generator setup (botasaurus only) ─────────────────────────
-    logger.info("Video generator backend: botasaurus")
+    # ── Generator setup ──────────────────────────────────────────
+    video_backend = config.get("video_generator", "grok")
+    logger.info("Video generator backend: %s", video_backend)
 
-    acct_mgr = ArenaAccountManager(
-        credentials_dir=PROJECT_ROOT / "credentials",
-        cooldown=config.get("arena_account_cooldown", 86400),
-    )
-    account_limit = config.get("arena_profile_limits", 500)
-    proxy_url = config.get("arena_proxy", "")
-
-    generator = BotasaurusVideoGenerator(
-        timeout=config.get("generation_timeout", 300),
-        max_retries=config.get("max_retries", 3),
-        download_dir=str(CLIPS_DIR),
-    )
-
+    acct_mgr = None
     active_account = None
-    logger.info("Botasaurus mode: %d accounts saved, limit %d", acct_mgr.account_count(), account_limit)
+    account_limit = 0
+    proxy_url = ""
+
+    if video_backend == "arena":
+        acct_mgr = ArenaAccountManager(
+            credentials_dir=PROJECT_ROOT / "credentials",
+            cooldown=config.get("arena_account_cooldown", 86400),
+        )
+        account_limit = config.get("arena_profile_limits", 500)
+        proxy_url = config.get("arena_proxy", "")
+
+        generator = BotasaurusVideoGenerator(
+            timeout=config.get("generation_timeout", 300),
+            max_retries=config.get("max_retries", 3),
+            download_dir=str(CLIPS_DIR),
+            trim_seconds=config.get("arena_trim_seconds", 8),
+        )
+        logger.info("Arena mode: %d accounts saved, limit %d", acct_mgr.account_count(), account_limit)
+    else:
+        generator = GrokVideoGenerator(
+            timeout=config.get("generation_timeout", 300),
+            max_retries=config.get("max_retries", 3),
+            download_dir=str(CLIPS_DIR),
+            trim_seconds=config.get("grok_trim_seconds", 0),
+            cookie_ttl=config.get("grok_cookie_ttl", 604800),
+        )
+        if not generator.ensure_authenticated():
+            logger.error("Grok authentication failed — cannot continue")
+            sys.exit(1)
+        logger.info("Grok mode: cookies valid, ready to generate")
 
     # ── Generate ─────────────────────────────────────────────────────
     try:
@@ -213,82 +247,92 @@ def main():
                 clip_mgr.register_clip(record)
                 resume_mgr.mark_clip_started(scene.scene_id, clip_id)
 
-                # ── Account management ───────────────────────
+                # ── Generate clip ─────────────────────────
                 result = None
-                max_account_retries = 3
-                for _acct_attempt in range(max_account_retries):
-                    need_new = (
-                        active_account is None
-                        or not active_account.is_available(acct_mgr._cooldown)
-                    )
-                    if need_new:
-                        try:
-                            new_acct = acct_mgr.get_next_account_for_video(
-                                account_limit, proxy_url=proxy_url or "",
-                            )
-                        except ArenaRateLimitError:
-                            clip_log.warning("All accounts rate-limited")
-                            new_acct = None
-                        except Exception as acct_err:
-                            clip_log.error("Account retrieval failed: %s", acct_err)
-                            new_acct = None
 
-                        if new_acct:
-                            if new_acct.email and new_acct.password:
-                                generator.login_with_credentials(new_acct.email, new_acct.password)
-                                clip_log.info("Using account %s (%d/%d)",
-                                              new_acct.name, acct_mgr.account_count(), account_limit)
-                                active_account = new_acct
-                            else:
-                                clip_log.warning("Account %s has no credentials — creating new", new_acct.name)
-                                try:
-                                    new_acct = acct_mgr.create_account_headless(proxy_url or "")
-                                    if new_acct and new_acct.email and new_acct.password:
-                                        generator.login_with_credentials(new_acct.email, new_acct.password)
-                                        active_account = new_acct
-                                        clip_log.info("Created & using %s", new_acct.name)
-                                    else:
-                                        clip_log.error("Account creation returned no credentials")
+                if video_backend == "arena" and acct_mgr:
+                    # Arena mode: account rotation with cooldown
+                    max_account_retries = 3
+                    for _acct_attempt in range(max_account_retries):
+                        need_new = (
+                            active_account is None
+                            or not active_account.is_available(acct_mgr._cooldown)
+                        )
+                        if need_new:
+                            try:
+                                new_acct = acct_mgr.get_next_account_for_video(
+                                    account_limit, proxy_url=proxy_url or "",
+                                )
+                            except ArenaRateLimitError:
+                                clip_log.warning("All accounts rate-limited")
+                                new_acct = None
+                            except Exception as acct_err:
+                                clip_log.error("Account retrieval failed: %s", acct_err)
+                                new_acct = None
+
+                            if new_acct:
+                                if new_acct.email and new_acct.password:
+                                    generator.login_with_credentials(new_acct.email, new_acct.password)
+                                    clip_log.info("Using account %s (%d/%d)",
+                                                  new_acct.name, acct_mgr.account_count(), account_limit)
+                                    active_account = new_acct
+                                else:
+                                    clip_log.warning("Account %s has no credentials — creating new", new_acct.name)
+                                    try:
+                                        new_acct = acct_mgr.create_account_headless(proxy_url or "")
+                                        if new_acct and new_acct.email and new_acct.password:
+                                            generator.login_with_credentials(new_acct.email, new_acct.password)
+                                            active_account = new_acct
+                                            clip_log.info("Created & using %s", new_acct.name)
+                                        else:
+                                            clip_log.error("Account creation returned no credentials")
+                                            new_acct = None
+                                    except Exception as e:
+                                        clip_log.error("Account creation failed: %s", e)
                                         new_acct = None
-                                except Exception as e:
-                                    clip_log.error("Account creation failed: %s", e)
-                                    new_acct = None
 
-                        if not new_acct:
-                            clip_log.error("No account available for %s", clip_id)
-                            result = GenerationResult(success=False, error="Account creation failed")
+                            if not new_acct:
+                                clip_log.error("No account available for %s", clip_id)
+                                result = GenerationResult(success=False, error="Account creation failed")
+                                break
+
+                        # Generate via Arena
+                        result = generator.generate_clip(
+                            prompt_text=grok_prompt, output_path=clip_path,
+                            reference_frames=ref_frames if ref_frames else None,
+                            clip_duration=clip_plan.duration,
+                        )
+
+                        if result.success and active_account:
+                            acct_mgr.mark_video_generated(active_account.name)
                             break
-
-                    # ── Generate clip ────────────────────────────
+                        elif result.rate_limited and active_account:
+                            acct_mgr.mark_rate_limited(active_account.name)
+                            clip_log.warning("Rate-limited on %s — will rotate", clip_id)
+                            active_account = None
+                        elif not result.success and active_account:
+                            error_lower = (result.error or "").lower()
+                            if "account_not_recognized" in error_lower:
+                                clip_log.warning(
+                                    "Account %s not recognized — invalidating & retrying",
+                                    active_account.name,
+                                )
+                                acct_mgr.mark_rate_limited(active_account.name)
+                                active_account = None
+                                continue
+                            elif any(kw in error_lower for kw in ["login", "auth", "unauthorized", "password"]):
+                                clip_log.warning("Account %s auth error — forcing rotation", active_account.name)
+                                active_account = None
+                            break
+                        else:
+                            break
+                else:
+                    # Grok mode: direct generation with saved cookies
                     result = generator.generate_clip(
                         prompt_text=grok_prompt, output_path=clip_path,
                         reference_frames=ref_frames if ref_frames else None,
                         clip_duration=clip_plan.duration,
                     )
-
-                    if result.success and active_account:
-                        acct_mgr.mark_video_generated(active_account.name)
-                        break
-                    elif result.rate_limited and active_account:
-                        acct_mgr.mark_rate_limited(active_account.name)
-                        clip_log.warning("Rate-limited on %s — will rotate", clip_id)
-                        active_account = None
-                    elif not result.success and active_account:
-                        error_lower = (result.error or "").lower()
-                        if "account_not_recognized" in error_lower:
-                            clip_log.warning(
-                                "Account %s not recognized by Arena — invalidating & retrying",
-                                active_account.name,
-                            )
-                            acct_mgr.mark_rate_limited(active_account.name)
-                            active_account = None
-                            continue  # retry with next account
-                        elif any(kw in error_lower for kw in ["login", "auth", "unauthorized", "password"]):
-                            clip_log.warning("Account %s auth error — forcing rotation", active_account.name)
-                            active_account = None
-                        break
-                    else:
-                        break
 
                 # ── Post-generation ──────────────────────────
                 if result.success:

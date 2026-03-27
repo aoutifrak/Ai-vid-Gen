@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus/browser_decorator.py", line 199, in run_task
+    result = func(driver, data)
+  File "/home/aoutifra/Desktop/yt/pipeline/grok_adapter.py", line 318, in _video_task
+    driver.get(f"{GROK_URL}{GROK_IMAGINE_PATH}")
+    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/driver.py", line 2174, in get
+    wait_till_document_is_ready(self._tab, self.config.wait_for_complete_page_load, timeout=timeout)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/solve_cloudflare_captcha.py", line 40, in wait_till_document_is_ready
+    raise TimeoutError(f"Document did not become ready within {timeout} seconds")
+TimeoutError: Document did not become ready within 60 seconds

@@ -1,20 +1,19 @@
 """
-grok_adapter.py — Botasaurus browser automation for Grok login & video generation.
+grok_adapter.py — Botasaurus browser automation for Grok /imagine video generation.
 
-Provides two main flows:
-  1. Manual login: opens grok.com, waits for user to log in, captures cookies.
-  2. Video generation: injects saved cookies, navigates to /imagine,
-     submits a prompt, polls for the generated video, and downloads it.
+Uses a persistent Chrome profile (botasaurus ``profile`` parameter) to retain
+authentication state across runs — no manual cookie injection needed.
 
-Uses the same botasaurus @browser decorator pattern as botasaurus_adapter.py.
+Two flows:
+  1. Login:  open grok.com in a profiled browser, wait for user to log in,
+             then close.  The Chrome profile keeps all cookies/state.
+  2. Generate: reopen the same profile → grok.com/imagine → type prompt →
+             submit → poll for generated video → download mp4.
 """
 
 from __future__ import annotations
 
-import json
 import logging
-import os
-import re
 import time
 import urllib.request
 from pathlib import Path
@@ -23,141 +22,107 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 GROK_URL = "https://grok.com"
-GROK_IMAGINE_PATH = "/imagine"
+GROK_IMAGINE_URL = f"{GROK_URL}/imagine"
+PROFILE_NAME = "grok_session"
+
 
 # ---------------------------------------------------------------------------
-# Shared JS helpers (same pattern as botasaurus_adapter.py)
+# Helpers
 # ---------------------------------------------------------------------------
 
-_ACCEPT_COOKIES_JS = """
-(function() {
-    const selectors = [
-        'button[id*="accept"]', 'button[id*="cookie"]', 'button[id*="consent"]',
-        'a[id*="accept"]', '[class*="cookie"] button', '[class*="consent"] button',
-        '[data-testid*="accept"]', '[data-testid*="cookie"]',
-    ];
-    for (const sel of selectors) {
-        for (const el of document.querySelectorAll(sel)) {
-            if (el.offsetParent !== null) { el.click(); return 'clicked:' + sel; }
-        }
-    }
-    for (const b of document.querySelectorAll('button, a')) {
-        const t = b.textContent.trim().toLowerCase();
-        if ((t.includes('accept') || t === 'ok' || t === 'got it' || t === 'agree')
-            && (t.includes('cookie') || t.includes('consent') || t.length < 30)
-            && b.offsetParent !== null) {
-            b.click();
-            return 'clicked:text=' + t;
-        }
-    }
-    return 'none';
-})()
-"""
-
-_DISMISS_POPUP_JS = """
-(function() {
-    // Dismiss any overlay / modal / popup by clicking close buttons
-    const closeSelectors = [
-        'button[aria-label="Close"]', 'button[aria-label="close"]',
-        'button[aria-label="Dismiss"]', '[data-testid="close"]',
-        '.modal-close', '.popup-close', '.overlay-close',
-    ];
-    for (const sel of closeSelectors) {
-        for (const el of document.querySelectorAll(sel)) {
-            if (el.offsetParent !== null) { el.click(); return 'closed:' + sel; }
-        }
-    }
-    // Fallback: close buttons by text
-    for (const b of document.querySelectorAll('button, a, span')) {
-        const t = b.textContent.trim();
-        if ((t === '×' || t === 'X' || t === 'Close' || t === 'Dismiss' || t === 'Skip')
-            && b.offsetParent !== null) {
-            b.click();
-            return 'closed:text=' + t;
-        }
-    }
-    return 'none';
-})()
-"""
-
-
-def _accept_cookies(driver):
-    """Dismiss cookie consent banners."""
+def _dismiss_overlays(driver):
+    """Dismiss cookie banners, modals, popups — anything blocking the page."""
     try:
-        result = driver.run_js(_ACCEPT_COOKIES_JS)
-        if result and result != "none":
-            logger.info("Cookie banner dismissed: %s", result)
-            driver.sleep(1)
+        driver.run_js("""
+            (function(){
+                // Cookie / consent banners
+                const consentSels = [
+                    'button[id*="accept"]','button[id*="cookie"]','button[id*="consent"]',
+                    '[class*="cookie"] button','[class*="consent"] button',
+                ];
+                for (const s of consentSels)
+                    for (const el of document.querySelectorAll(s))
+                        if (el.offsetParent) { el.click(); return; }
+                for (const b of document.querySelectorAll('button,a')) {
+                    const t = b.textContent.trim().toLowerCase();
+                    if (b.offsetParent && (t==='accept all'||t==='ok'||t==='got it'||t==='agree'))
+                        { b.click(); return; }
+                }
+                // Close / dismiss buttons
+                const closeSels = [
+                    'button[aria-label="Close"]','button[aria-label="close"]',
+                    'button[aria-label="Dismiss"]','[data-testid="close"]',
+                ];
+                for (const s of closeSels)
+                    for (const el of document.querySelectorAll(s))
+                        if (el.offsetParent) { el.click(); return; }
+            })();
+        """)
     except Exception:
         pass
 
 
-def _dismiss_popups(driver):
-    """Close any overlays, modals, or popups."""
-    try:
-        result = driver.run_js(_DISMISS_POPUP_JS)
-        if result and result != "none":
-            logger.info("Popup dismissed: %s", result)
-            driver.sleep(1)
-    except Exception:
-        pass
-
-
-def _js_set_input(driver, selector: str, text: str):
-    """Set an input or textarea value via native JS setter (React-compatible)."""
-    result = driver.run_js("""
-        const el = document.querySelector(args.sel);
-        if (!el) return 'not_found';
-        el.focus();
-        const proto = el.tagName === 'TEXTAREA'
-            ? window.HTMLTextAreaElement.prototype
-            : window.HTMLInputElement.prototype;
-        const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value').set;
-        nativeSetter.call(el, args.text);
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-        return 'ok';
-    """, {"sel": selector, "text": text})
-    if result != 'ok':
-        logger.warning("_js_set_input(%s): %s — fallback type", selector, result)
-        try:
-            driver.type(selector, text)
-        except Exception:
-            pass
+def _is_logged_in(driver) -> bool:
+    """Return True if the Grok page shows a logged-in state."""
+    return bool(driver.run_js("""
+        // If sign-in / log-in buttons are visible → NOT logged in
+        for (const el of document.querySelectorAll('a, button, span')) {
+            const t = el.textContent.trim().toLowerCase();
+            if ((t === 'sign in' || t === 'log in' || t === 'sign up')
+                && el.offsetParent !== null) return false;
+        }
+        // If the prompt editor exists → logged in
+        if (document.querySelector('div.tiptap[contenteditable="true"]')) return true;
+        if (document.querySelector('div.ProseMirror[contenteditable="true"]')) return true;
+        // Fallback: settings / notifications buttons only appear when authed
+        if (document.querySelector('button[aria-label="Settings"]')) return true;
+        if (document.querySelector('button[aria-label="Notifications alt+T"]')) return true;
+        return false;
+    """))
 
 
 # ---------------------------------------------------------------------------
-# Flow 1: Manual login — open grok.com, wait for user to log in
+# Flow 1: Manual login (persistent profile)
 # ---------------------------------------------------------------------------
 
-def botasaurus_grok_login() -> list[dict]:
-    """Open grok.com in a visible browser and wait for the user to log in.
+def botasaurus_grok_login() -> bool:
+    """Open grok.com in a profiled browser and wait for the user to log in.
 
-    Returns the captured cookies after login is detected, or empty list
-    if the user closes the browser without logging in.
+    The Chrome profile ``grok_session`` persists all cookies and session
+    data to disk automatically — no cookie extraction needed.
+
+    Returns True if login was detected, False on timeout.
     """
     try:
         from botasaurus.browser import browser, Driver
     except Exception as e:
         logger.error("Botasaurus unavailable: %s", e)
-        return []
+        return False
 
-    captured_cookies: list[dict] = []
+    login_ok = False
 
     @browser(
         headless=False,
+        profile=PROFILE_NAME,
         reuse_driver=False,
+        wait_for_complete_page_load=False,
         close_on_crash=True,
         raise_exception=True,
         output=None,
     )
     def _login_task(driver: Driver, data):
-        nonlocal captured_cookies
+        nonlocal login_ok
 
-        logger.info("Opening Grok for manual login...")
+        logger.info("Opening Grok for manual login (profile=%s)...", PROFILE_NAME)
         driver.google_get(GROK_URL, bypass_cloudflare=True)
-        driver.sleep(3)
-        _accept_cookies(driver)
+        driver.sleep(4)
+        _dismiss_overlays(driver)
+
+        # Check if already logged in from a previous session
+        if _is_logged_in(driver):
+            logger.info("Already logged in (session restored from profile)")
+            login_ok = True
+            return
 
         print("\n" + "=" * 60)
         print("  GROK LOGIN")
@@ -166,483 +131,290 @@ def botasaurus_grok_login() -> list[dict]:
         print("  login is detected.")
         print("=" * 60 + "\n")
 
-        # Poll for login completion (max 5 minutes)
         max_wait = 300
-        poll_interval = 3
         elapsed = 0
-
         while elapsed < max_wait:
-            is_logged_in = driver.run_js("""
-                // Check for signs of being logged in on grok.com:
-                // 1. User avatar/profile element
-                // 2. Absence of "Sign in" / "Log in" buttons
-                // 3. Presence of chat/prompt interface
-
-                // Check for sign-in buttons (means NOT logged in)
-                for (const el of document.querySelectorAll('a, button, span')) {
-                    const t = el.textContent.trim().toLowerCase();
-                    if ((t === 'sign in' || t === 'log in' || t === 'login' || t === 'sign up')
-                        && el.offsetParent !== null) {
-                        return false;
-                    }
-                }
-
-                // Check for user avatar or profile indicators
-                const avatarSels = [
-                    'img[alt*="avatar"]', 'img[alt*="profile"]',
-                    '[data-testid="UserAvatar"]', '[aria-label*="Account"]',
-                    '[aria-label*="Profile"]', '[aria-label*="profile"]',
-                    'button[aria-label*="menu"]',
-                ];
-                for (const sel of avatarSels) {
-                    const el = document.querySelector(sel);
-                    if (el && el.offsetParent !== null) return true;
-                }
-
-                // Check for chat/prompt textarea (logged-in view)
-                const promptSels = [
-                    'textarea', 'div[contenteditable="true"]',
-                    '[data-testid="tweetTextarea"]',
-                ];
-                for (const sel of promptSels) {
-                    const el = document.querySelector(sel);
-                    if (el && el.offsetParent !== null) return true;
-                }
-
-                return false;
-            """)
-
-            if is_logged_in:
-                logger.info("Login detected! Capturing cookies...")
-                driver.sleep(2)  # Brief pause for cookies to settle
-
-                try:
-                    captured_cookies = driver.get_cookies()
-                except Exception:
-                    # Fallback: extract cookies via JS
-                    raw = driver.run_js("return document.cookie;")
-                    if raw:
-                        captured_cookies = [
-                            {"name": p.split("=")[0].strip(), "value": p.split("=", 1)[1].strip(),
-                             "domain": ".grok.com", "path": "/"}
-                            for p in raw.split(";") if "=" in p
-                        ]
-
-                logger.info("Captured %d cookies from Grok session", len(captured_cookies))
-                return captured_cookies
-
-            driver.sleep(poll_interval)
-            elapsed += poll_interval
-
+            if _is_logged_in(driver):
+                logger.info("Login detected!")
+                driver.sleep(2)
+                login_ok = True
+                return
+            driver.sleep(3)
+            elapsed += 3
             if elapsed % 30 == 0:
-                print(f"  Waiting for login... ({elapsed}s elapsed, {max_wait - elapsed}s remaining)")
+                print(f"  Waiting for login... ({elapsed}s / {max_wait}s)")
 
         logger.warning("Login wait timed out after %ds", max_wait)
-        return []
 
     try:
         _login_task()
     except Exception as e:
         logger.error("Grok login flow error: %s", e)
 
-    return captured_cookies
+    return login_ok
 
 
 # ---------------------------------------------------------------------------
-# Flow 2: Generate video — inject cookies, submit prompt to /imagine
+# Flow 2: Generate video via /imagine
 # ---------------------------------------------------------------------------
 
 def botasaurus_grok_generate_video(
-    cookies: list[dict],
     prompt: str,
     output_dir: str = "",
 ) -> dict:
-    """Navigate to Grok /imagine, submit a prompt, and download the video.
+    """Open grok.com/imagine with the saved profile, type *prompt*, submit,
+    wait for the video to generate, and download it.
 
-    Args:
-        cookies: Saved Grok auth cookies to inject.
-        prompt: The video generation prompt.
-        output_dir: Directory to save the downloaded video.
-
-    Returns dict with keys:
+    Returns dict:
         status: "success" | "failed"
-        video_path: local path (if success)
-        video_url: URL of video (if found)
+        video_path: local path (on success)
+        video_url: remote URL (if found)
         prompt: the prompt used
-        reason: error reason (if failed)
+        reason: error description (on failure)
     """
     try:
         from botasaurus.browser import browser, Driver
     except Exception as e:
         logger.error("Botasaurus unavailable: %s", e)
-        return {"status": "failed", "prompt": prompt, "reason": f"Botasaurus unavailable: {e}"}
+        return {"status": "failed", "prompt": prompt, "reason": str(e)}
 
     dl_dir = Path(output_dir) if output_dir else Path(__file__).resolve().parent.parent / "data" / "temp_clips"
     dl_dir.mkdir(parents=True, exist_ok=True)
 
     @browser(
         headless=False,
+        profile=PROFILE_NAME,
         reuse_driver=False,
+        wait_for_complete_page_load=False,
         close_on_crash=True,
         raise_exception=True,
         output=None,
     )
     def _video_task(driver: Driver, data):
-        _cookies = data["cookies"]
         _prompt = data["prompt"]
 
-        # ── Step 1: Load Grok and inject cookies ──
-        logger.info("Step 1: Opening Grok and injecting cookies...")
-        driver.google_get(GROK_URL, bypass_cloudflare=True)
-        driver.sleep(3)
+        # ── 1. Navigate to /imagine ──────────────────────────────────
+        logger.info("Step 1: Opening %s ...", GROK_IMAGINE_URL)
+        driver.google_get(GROK_IMAGINE_URL, bypass_cloudflare=True)
+        driver.sleep(5)
+        _dismiss_overlays(driver)
 
-        # Inject saved auth cookies
-        for cookie in _cookies:
-            try:
-                c = {
-                    "name": cookie.get("name", ""),
-                    "value": cookie.get("value", ""),
-                    "domain": cookie.get("domain", ".grok.com"),
-                    "path": cookie.get("path", "/"),
-                }
-                if cookie.get("httpOnly"):
-                    c["httpOnly"] = True
-                if cookie.get("secure"):
-                    c["secure"] = True
-                driver.add_cookie(c)
-            except Exception as e:
-                logger.debug("Cookie inject warning: %s", e)
-
-        # ── Step 2: Navigate to /imagine ──
-        logger.info("Step 2: Navigating to /imagine...")
-        driver.get(f"{GROK_URL}{GROK_IMAGINE_PATH}")
-        driver.sleep(4)
-        _accept_cookies(driver)
-        _dismiss_popups(driver)
-
-        # ── Step 3: Check if logged in ──
-        is_auth = driver.run_js("""
-            for (const el of document.querySelectorAll('a, button, span')) {
-                const t = el.textContent.trim().toLowerCase();
-                if ((t === 'sign in' || t === 'log in' || t === 'login')
-                    && el.offsetParent !== null) return false;
-            }
-            return true;
-        """)
-        if not is_auth:
-            logger.warning("Grok cookies expired — not logged in")
+        # ── 2. Verify auth ──────────────────────────────────────────
+        if not _is_logged_in(driver):
+            logger.warning("Not logged in — run with --auth-grok first")
             return {"status": "failed", "prompt": _prompt, "reason": "auth_expired"}
 
-        # ── Step 4: Find prompt input and type the prompt ──
-        logger.info("Step 3: Typing prompt...")
-        prompt_sel = None
-        for _ in range(15):
-            prompt_sel = driver.run_js("""
-                // Look for the /imagine prompt input
-                const sels = [
-                    'textarea[placeholder*="escribe"]',
-                    'textarea[placeholder*="Describe"]',
-                    'textarea[placeholder*="imagine"]',
-                    'textarea[placeholder*="prompt"]',
-                    'textarea[placeholder*="Create"]',
-                    'textarea[placeholder*="Generate"]',
-                    'textarea',
-                    'div[contenteditable="true"]',
-                    'input[type="text"]',
-                ];
-                for (const s of sels) {
-                    const el = document.querySelector(s);
-                    if (el && el.offsetParent !== null) return s;
-                }
-                return '';
+        logger.info("Step 2: Logged in ✓")
+
+        # ── 3. Find the TipTap prompt editor and type the prompt ────
+        logger.info("Step 3: Typing prompt into editor...")
+        editor_ready = False
+        for _ in range(20):
+            editor_ready = driver.run_js("""
+                const ed = document.querySelector('div.tiptap[contenteditable="true"]')
+                         || document.querySelector('div.ProseMirror[contenteditable="true"]')
+                         || document.querySelector('div[contenteditable="true"]');
+                return !!(ed && ed.offsetParent !== null);
             """)
-            if prompt_sel:
+            if editor_ready:
                 break
-            _dismiss_popups(driver)
-            driver.sleep(2)
+            _dismiss_overlays(driver)
+            driver.sleep(1.5)
 
-        if not prompt_sel:
-            driver.save_screenshot(str(dl_dir / "debug_no_prompt_field.png"))
-            return {"status": "failed", "prompt": _prompt, "reason": "Prompt input field not found"}
+        if not editor_ready:
+            driver.save_screenshot(str(dl_dir / "debug_no_editor.png"))
+            return {"status": "failed", "prompt": _prompt, "reason": "Prompt editor not found"}
 
-        logger.info("Prompt field found: %s", prompt_sel)
-        _js_set_input(driver, prompt_sel, _prompt)
-        driver.sleep(1)
-
-        # ── Step 5: Submit the prompt ──
-        logger.info("Step 4: Submitting prompt...")
-        submitted = driver.run_js("""
-            // Look for submit/generate button
-            const btnTexts = ['generate', 'create', 'submit', 'imagine', 'go', 'send'];
-            for (const btn of document.querySelectorAll('button')) {
-                const t = btn.textContent.trim().toLowerCase();
-                if (btnTexts.some(kw => t.includes(kw))
-                    && btn.offsetParent !== null && !btn.disabled) {
-                    btn.click();
-                    return 'clicked:' + t;
-                }
+        # Type into the TipTap / ProseMirror contenteditable div.
+        # We focus it, clear it, then use document.execCommand('insertText')
+        # which is the standard way to inject text into contenteditable and
+        # have the framework (TipTap/ProseMirror) notice the change.
+        typed = driver.run_js("""
+            const ed = document.querySelector('div.tiptap[contenteditable="true"]')
+                     || document.querySelector('div.ProseMirror[contenteditable="true"]')
+                     || document.querySelector('div[contenteditable="true"]');
+            if (!ed) return 'not_found';
+            ed.focus();
+            // Clear existing content
+            if (ed.innerText.trim()) {
+                document.execCommand('selectAll', false, null);
+                document.execCommand('delete', false, null);
             }
-            // Fallback: look for submit button by icon (arrow, send icon)
-            for (const btn of document.querySelectorAll('button[type="submit"]')) {
-                if (btn.offsetParent !== null && !btn.disabled) {
-                    btn.click();
-                    return 'clicked:submit-type';
-                }
-            }
-            // Fallback: try aria-label
-            for (const btn of document.querySelectorAll('button[aria-label]')) {
-                const label = btn.getAttribute('aria-label').toLowerCase();
-                if (btnTexts.some(kw => label.includes(kw))
-                    && btn.offsetParent !== null && !btn.disabled) {
-                    btn.click();
-                    return 'clicked:aria=' + label;
-                }
-            }
-            return 'none';
-        """)
+            // Insert the prompt text
+            document.execCommand('insertText', false, args.text);
+            return 'ok';
+        """, {"text": _prompt})
 
-        if submitted == 'none':
-            # Try pressing Enter in the prompt field
-            logger.info("No submit button found — trying Enter key...")
+        if typed != "ok":
+            logger.warning("execCommand insertText returned %s — trying fallback", typed)
+            # Fallback: set innerHTML directly and dispatch input event
             driver.run_js("""
-                const el = document.querySelector(args.sel);
-                if (el) {
-                    el.focus();
-                    el.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true}));
+                const ed = document.querySelector('div.tiptap[contenteditable="true"]')
+                         || document.querySelector('div.ProseMirror[contenteditable="true"]')
+                         || document.querySelector('div[contenteditable="true"]');
+                if (ed) {
+                    ed.innerHTML = '<p>' + args.text + '</p>';
+                    ed.dispatchEvent(new Event('input', {bubbles: true}));
                 }
-            """, {"sel": prompt_sel})
-            driver.sleep(1)
-        else:
-            logger.info("Prompt submitted: %s", submitted)
+            """, {"text": _prompt})
 
-        driver.sleep(3)
-        _dismiss_popups(driver)
+        driver.sleep(1.5)
+        logger.info("Prompt typed ✓")
 
-        # ── Step 6: Wait for video generation ──
-        logger.info("Step 5: Waiting for video generation...")
-        video_url = None
-        max_generation_wait = 600  # 10 minutes max
-        poll_interval = 5
-        elapsed = 0
+        # ── 4. Click the Submit button ──────────────────────────────
+        logger.info("Step 4: Submitting prompt...")
 
-        while elapsed < max_generation_wait:
-            # Check for error messages
-            error_msg = driver.run_js("""
-                for (const el of document.querySelectorAll('.error, [class*="error"], [role="alert"]')) {
-                    const t = el.textContent.trim();
-                    if (t && t.length > 5 && t.length < 300 && el.offsetParent !== null) return t;
-                }
-                // Check for rate limit messages
-                for (const el of document.querySelectorAll('*')) {
-                    const t = el.textContent.trim().toLowerCase();
-                    if ((t.includes('rate limit') || t.includes('too many') || t.includes('try again later'))
-                        && t.length < 200 && el.offsetParent !== null) return 'rate_limited:' + t;
-                }
-                return '';
-            """)
-
-            if error_msg:
-                if error_msg.startswith("rate_limited:"):
-                    return {"status": "failed", "prompt": _prompt, "reason": "rate_limited",
-                            "rate_limited": True}
-                logger.warning("Error on page: %s", error_msg)
-
-            # Look for video element or download link
-            video_info = driver.run_js("""
-                // Check for <video> elements
-                for (const v of document.querySelectorAll('video')) {
-                    if (v.src && v.src.startsWith('http')) return {type: 'video_src', url: v.src};
-                    for (const s of v.querySelectorAll('source')) {
-                        if (s.src && s.src.startsWith('http')) return {type: 'source_src', url: s.src};
-                    }
-                }
-
-                // Check for video in blob URLs (need to find download link instead)
-                for (const v of document.querySelectorAll('video')) {
-                    if (v.src && v.src.startsWith('blob:')) {
-                        // Look for a download button near the video
-                        const parent = v.closest('[class]') || v.parentElement;
-                        if (parent) {
-                            for (const a of parent.querySelectorAll('a[href], button[data-url]')) {
-                                const href = a.href || a.getAttribute('data-url');
-                                if (href && href.startsWith('http') && (href.includes('.mp4') || href.includes('video')))
-                                    return {type: 'download_link', url: href};
-                            }
-                        }
-                        return {type: 'blob', url: v.src};
-                    }
-                }
-
-                // Check for download links anywhere
-                for (const a of document.querySelectorAll('a[href]')) {
-                    const href = a.href;
-                    const text = a.textContent.trim().toLowerCase();
-                    if (href && (text.includes('download') || a.hasAttribute('download'))
-                        && (href.includes('.mp4') || href.includes('video'))) {
-                        return {type: 'download_a', url: href};
-                    }
-                }
-
-                // Check for video URL in data attributes
-                for (const el of document.querySelectorAll('[data-video-url], [data-src]')) {
-                    const url = el.getAttribute('data-video-url') || el.getAttribute('data-src');
-                    if (url && url.startsWith('http')) return {type: 'data_attr', url: url};
-                }
-
-                return null;
-            """)
-
-            if video_info and isinstance(video_info, dict):
-                video_url = video_info.get("url", "")
-                vid_type = video_info.get("type", "")
-                logger.info("Video found (%s): %s", vid_type, video_url[:100])
-
-                if vid_type == "blob":
-                    # For blob URLs, try to find a download mechanism
-                    logger.info("Blob URL detected — looking for download button...")
-                    dl_result = driver.run_js("""
-                        // Look for download buttons
-                        for (const btn of document.querySelectorAll('button, a')) {
-                            const t = btn.textContent.trim().toLowerCase();
-                            const label = (btn.getAttribute('aria-label') || '').toLowerCase();
-                            if ((t.includes('download') || label.includes('download'))
-                                && btn.offsetParent !== null) {
-                                btn.click();
-                                return 'clicked:' + (t || label);
-                            }
-                        }
-                        // Try right-click context menu approach via JS
-                        return 'no_download_btn';
-                    """)
-                    logger.info("Download button: %s", dl_result)
-
-                    if dl_result != "no_download_btn":
-                        # Wait for download to start
-                        driver.sleep(5)
-                        # Check for downloaded file
-                        downloaded = _find_latest_video(dl_dir)
-                        if downloaded:
-                            return {
-                                "status": "success",
-                                "video_path": str(downloaded),
-                                "video_url": video_url,
-                                "prompt": _prompt,
-                            }
-
-                    # Try to capture blob as a direct download via fetch
-                    blob_download = driver.run_js("""
-                        const video = document.querySelector('video');
-                        if (!video || !video.src.startsWith('blob:')) return null;
-                        return new Promise((resolve) => {
-                            fetch(video.src)
-                                .then(r => r.blob())
-                                .then(blob => {
-                                    const url = URL.createObjectURL(blob);
-                                    const a = document.createElement('a');
-                                    a.href = url;
-                                    a.download = 'grok_video.mp4';
-                                    document.body.appendChild(a);
-                                    a.click();
-                                    document.body.removeChild(a);
-                                    URL.revokeObjectURL(url);
-                                    resolve('downloaded');
-                                })
-                                .catch(e => resolve('error:' + e.message));
-                        });
-                    """)
-                    logger.info("Blob download result: %s", blob_download)
-                    driver.sleep(5)
-
-                    downloaded = _find_latest_video(dl_dir)
-                    if downloaded:
-                        return {
-                            "status": "success",
-                            "video_path": str(downloaded),
-                            "video_url": video_url,
-                            "prompt": _prompt,
-                        }
-                else:
-                    # Direct URL — download via urllib
-                    output_file = dl_dir / f"grok_{int(time.time())}.mp4"
-                    try:
-                        req = urllib.request.Request(video_url, headers={
-                            "User-Agent": "Mozilla/5.0",
-                            "Referer": GROK_URL,
-                        })
-                        with urllib.request.urlopen(req, timeout=120) as resp:
-                            with open(output_file, "wb") as f:
-                                while True:
-                                    chunk = resp.read(65536)
-                                    if not chunk:
-                                        break
-                                    f.write(chunk)
-
-                        if output_file.exists() and output_file.stat().st_size > 10000:
-                            logger.info("Downloaded video: %s (%d bytes)",
-                                        output_file.name, output_file.stat().st_size)
-                            return {
-                                "status": "success",
-                                "video_path": str(output_file),
-                                "video_url": video_url,
-                                "prompt": _prompt,
-                            }
-                        else:
-                            logger.warning("Downloaded file too small, continuing to poll...")
-                            if output_file.exists():
-                                output_file.unlink()
-                    except Exception as e:
-                        logger.warning("Download failed: %s — continuing to poll...", e)
-
-            # Check for "generating" / loading indicators
-            is_generating = driver.run_js("""
-                // Look for loading/progress indicators
-                const indicators = [
-                    '[class*="loading"]', '[class*="spinner"]', '[class*="progress"]',
-                    '[class*="generating"]', '[role="progressbar"]',
-                    'svg[class*="animate"]', '.animate-spin', '.animate-pulse',
-                ];
-                for (const sel of indicators) {
-                    const el = document.querySelector(sel);
-                    if (el && el.offsetParent !== null) return true;
-                }
-                // Check text content
-                for (const el of document.querySelectorAll('span, p, div')) {
-                    const t = el.textContent.trim().toLowerCase();
-                    if ((t.includes('generating') || t.includes('creating') || t.includes('processing'))
-                        && t.length < 100 && el.offsetParent !== null) return true;
+        # Wait for submit button to become enabled (it starts disabled
+        # until text is entered)
+        submit_clicked = False
+        for _ in range(10):
+            submit_clicked = driver.run_js("""
+                const btn = document.querySelector('button[aria-label="Submit"]')
+                          || document.querySelector('button[type="submit"]');
+                if (btn && btn.offsetParent !== null && !btn.disabled) {
+                    btn.click();
+                    return true;
                 }
                 return false;
             """)
+            if submit_clicked:
+                break
+            driver.sleep(1)
 
-            if is_generating:
-                if elapsed % 30 == 0:
-                    logger.info("Video generation in progress... (%ds elapsed)", elapsed)
-            elif elapsed > 30:
-                # No video, no loading indicator, no error — might be stuck
-                if elapsed % 60 == 0:
-                    logger.warning("No generation indicator detected at %ds — may be stuck", elapsed)
+        if not submit_clicked:
+            # Last resort: press Enter in the editor
+            logger.info("Submit button unavailable — pressing Enter...")
+            driver.run_js("""
+                const ed = document.querySelector('div.tiptap[contenteditable="true"]')
+                         || document.querySelector('div.ProseMirror[contenteditable="true"]')
+                         || document.querySelector('div[contenteditable="true"]');
+                if (ed) {
+                    ed.focus();
+                    ed.dispatchEvent(new KeyboardEvent('keydown', {
+                        key:'Enter', code:'Enter', keyCode:13, bubbles:true
+                    }));
+                }
+            """)
 
-            driver.sleep(poll_interval)
-            elapsed += poll_interval
+        driver.sleep(3)
+        _dismiss_overlays(driver)
+        logger.info("Prompt submitted ✓")
+
+        # ── 5. Record existing video URLs so we can detect the NEW one ─
+        existing_urls = set(driver.run_js("""
+            return [...document.querySelectorAll('video[src]')]
+                .map(v => v.src)
+                .filter(s => s.startsWith('http'));
+        """) or [])
+        logger.info("Existing videos on page: %d", len(existing_urls))
+
+        # ── 6. Poll for the newly generated video ───────────────────
+        logger.info("Step 5: Waiting for video to generate...")
+        max_wait = 600  # 10 min
+        poll = 5
+        elapsed = 0
+
+        while elapsed < max_wait:
+            # Check for error / rate-limit
+            err = driver.run_js("""
+                for (const el of document.querySelectorAll('[role="alert"], [class*="error"]')) {
+                    const t = el.textContent.trim();
+                    if (t && t.length > 5 && t.length < 300 && el.offsetParent) return t;
+                }
+                for (const el of document.querySelectorAll('span,p,div')) {
+                    const t = el.textContent.trim().toLowerCase();
+                    if ((t.includes('rate limit') || t.includes('too many requests'))
+                        && t.length < 200 && el.offsetParent) return 'rate_limited:' + t;
+                }
+                return '';
+            """)
+            if err:
+                if "rate_limited:" in str(err):
+                    return {"status": "failed", "prompt": _prompt,
+                            "reason": "rate_limited", "rate_limited": True}
+                logger.warning("Page error: %s", err)
+
+            # Look for a NEW video element with a direct URL
+            new_video = driver.run_js("""
+                const existing = new Set(args.existing);
+                for (const v of document.querySelectorAll('video[src]')) {
+                    const s = v.src;
+                    if (s && s.startsWith('http') && !existing.has(s)) return s;
+                }
+                return '';
+            """, {"existing": list(existing_urls)})
+
+            if new_video:
+                logger.info("New video URL found: %s", new_video[:120])
+                # Download the mp4
+                output_file = dl_dir / f"grok_{int(time.time())}.mp4"
+                try:
+                    req = urllib.request.Request(new_video, headers={
+                        "User-Agent": "Mozilla/5.0",
+                        "Referer": GROK_URL,
+                    })
+                    with urllib.request.urlopen(req, timeout=120) as resp:
+                        with open(output_file, "wb") as f:
+                            while True:
+                                chunk = resp.read(65536)
+                                if not chunk:
+                                    break
+                                f.write(chunk)
+
+                    if output_file.exists() and output_file.stat().st_size > 10_000:
+                        logger.info("Downloaded video: %s (%d bytes)",
+                                    output_file.name, output_file.stat().st_size)
+                        return {
+                            "status": "success",
+                            "video_path": str(output_file),
+                            "video_url": new_video,
+                            "prompt": _prompt,
+                        }
+                    else:
+                        logger.warning("Downloaded file too small — retrying...")
+                        if output_file.exists():
+                            output_file.unlink()
+                except Exception as e:
+                    logger.warning("Download failed: %s — will retry", e)
+
+            # Show progress
+            if elapsed % 30 == 0 and elapsed > 0:
+                generating = driver.run_js("""
+                    for (const el of document.querySelectorAll('[class*="animate-spin"],[class*="animate-pulse"],[class*="loading"],[class*="spinner"]'))
+                        if (el.offsetParent) return true;
+                    for (const el of document.querySelectorAll('span,p,div')) {
+                        const t = el.textContent.trim().toLowerCase();
+                        if ((t.includes('generating')||t.includes('creating')||t.includes('processing'))
+                            && t.length < 100 && el.offsetParent) return true;
+                    }
+                    return false;
+                """)
+                if generating:
+                    logger.info("Video generating... (%ds elapsed)", elapsed)
+                else:
+                    logger.info("Waiting for video... (%ds elapsed)", elapsed)
+
+            driver.sleep(poll)
+            elapsed += poll
 
         # Timed out
         driver.save_screenshot(str(dl_dir / "debug_generation_timeout.png"))
-        return {"status": "failed", "prompt": _prompt, "reason": "Generation timed out after 10 minutes"}
+        return {"status": "failed", "prompt": _prompt,
+                "reason": "Generation timed out after 10 minutes"}
 
     try:
-        result = _video_task({"cookies": cookies, "prompt": prompt})
+        result = _video_task({"prompt": prompt})
         if isinstance(result, dict):
             return result
-        return {"status": "failed", "prompt": prompt, "reason": "Unexpected result from browser task"}
+        return {"status": "failed", "prompt": prompt,
+                "reason": "Unexpected result from browser task"}
     except Exception as e:
         logger.error("Grok generate_video error: %s", e)
         return {"status": "failed", "prompt": prompt, "reason": str(e)}
 
 
-def _find_latest_video(directory: Path) -> Optional[Path]:
-    """Find the most recently created .mp4 file in a directory."""
-    mp4s = sorted(directory.glob("*.mp4"), key=lambda p: p.stat().st_mtime, reverse=True)
-    for mp4 in mp4s:
-        if mp4.stat().st_size > 10000:  # At least 10KB
-            return mp4
-    return None
+def profile_exists() -> bool:
+    """Return True if the persistent Grok profile directory exists and has data."""
+    from botasaurus_driver.driver_utils import convert_to_absolute_profile_path
+    p = Path(convert_to_absolute_profile_path(PROFILE_NAME))
+    return p.exists() and any(p.iterdir())

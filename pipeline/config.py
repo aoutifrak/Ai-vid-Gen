@@ -39,8 +39,10 @@ def get_config() -> dict:
         "transition_duration": 2,
         "temp_dir": "data/temp_clips",
         "frames_dir": "data/frames",
-        "grok_url": "https://arena.ai",
+        "grok_url": "https://grok.com",
         "grok_model": "grok-3",
+        "grok_trim_seconds": 0,
+        "grok_cookie_ttl": 604800,
         "chrome_headless": True,
         "chrome_profile": "arena_default",
         "docker_chrome": False,
@@ -58,6 +60,11 @@ def get_config() -> dict:
         "arena_account_cooldown": 86400,
         "arena_profile": "arena_default",
         "arena_recaptcha_provider": "auto",
+        "grok_narration": False,
+        "tts_enabled": True,
+        "tts_language": "",
+        "tts_voice": "",
+        "merge_clips": True,
     }
     if _CONFIG_FILE.exists():
         with open(_CONFIG_FILE, "r") as f:
