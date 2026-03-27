@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
 """
-main.py — Cinematic video generation pipeline.
+main.py — Cinematic video generation pipeline via Botasaurus browser automation.
 
-Reads prompt.json, generates video clips via Grok's /imagine page,
-extracts key frames for visual continuity, and merges everything
-into a final video.
+Reads prompt.json, creates/rotates Arena accounts, generates video clips
+via browser automation, extracts key frames for visual continuity,
+and merges everything into a final video.
 
 Usage:
-    python main.py               # Normal run (resume-aware)
-    python main.py --auth        # Authenticate with Grok first
-    python main.py --fresh       # Start fresh (ignore resume state)
+    python main.py                # Normal run (resume-aware)
+    python main.py --fresh        # Start fresh (ignore resume state)
 """
 
 import sys
 import json
 import time
+import shutil
 import logging
 import argparse
 from pathlib import Path
 
-# ── Pipeline imports ─────────────────────────────────────────────────
 from pipeline.config import (
     PROJECT_ROOT, get_config, CLIPS_DIR, FRAMES_DIR, OUTPUT_DIR,
     CLIP_DURATION,
@@ -30,28 +29,24 @@ from pipeline.pipeline_logger import (
 from pipeline.prompt_loader import load_prompt
 from pipeline.scene_scheduler import build_schedule
 from pipeline.grok_prompt_builder import build_prompt
-from pipeline.chrome_video_generator import ChromeVideoGenerator
+from pipeline.botasaurus_video_generator import BotasaurusVideoGenerator, GenerationResult
 from pipeline.frame_extractor import extract_key_frames, check_ffmpeg
 from pipeline.clip_manager import ClipManager, ClipRecord
 from pipeline.video_merger import merge_clips
 from pipeline.resume_manager import ResumeManager
-from pipeline.account_manager import AccountManager
-from pipeline.grok_account_bootstrap import GrokAccountBootstrapper
+from pipeline.tts_narrator import generate_narration, overlay_narration_on_clip
+from pipeline.arena_account_manager import ArenaAccountManager, ArenaRateLimitError
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Cinematic video pipeline")
-    parser.add_argument("--auth", action="store_true", help="Authenticate with Grok")
-    parser.add_argument(
-        "--auto-create-accounts",
-        type=int,
-        default=0,
-        help="Automatically create N Grok accounts using temp mail and save reusable cookies",
-    )
     parser.add_argument("--fresh", action="store_true", help="Ignore resume state, start fresh")
     parser.add_argument("--prompt", default="prompt.json", help="Path to prompt file")
-    parser.add_argument("--headless", action="store_true", help="Run browser headless")
-    parser.add_argument("--profile", default=None, help="Chrome profile name")
+    # Legacy flags kept for API compatibility (ignored)
+    parser.add_argument("--headless", action="store_true", help="(ignored)")
+    parser.add_argument("--headed", action="store_true", help="(ignored)")
+    parser.add_argument("--profile", default=None, help="(ignored)")
+    parser.add_argument("--generator", default=None, help="(ignored, always botasaurus)")
     return parser.parse_args()
 
 
@@ -60,52 +55,8 @@ def main():
     config = get_config()
 
     # ── Logging ──────────────────────────────────────────────────────
-    logger = setup_logging(
-        log_file=PROJECT_ROOT / "pipeline.log",
-        level="INFO",
-    )
+    setup_logging(log_file=PROJECT_ROOT / "pipeline.log", level="INFO")
     logger = logging.getLogger("pipeline.main")
-    account_mgr = AccountManager(PROJECT_ROOT / "credentials")
-
-    # ── Auth mode ────────────────────────────────────────────────────
-    if args.auth:
-        gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-            headless=False,
-            grok_url=config.get("grok_url", "https://arena.ai"),
-            cdp_host=config.get("cdp_host", "127.0.0.1"),
-            cdp_port=config.get("cdp_port", 9222),
-        )
-        gen.authenticate()
-        return
-
-    if args.auto_create_accounts > 0:
-        gen = ChromeVideoGenerator(
-            profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-            headless=False,
-            grok_url=config.get("grok_url", "https://arena.ai"),
-            timeout=config.get("generation_timeout", 300),
-            max_retries=config.get("max_retries", 3),
-            download_dir=str(CLIPS_DIR),
-            cdp_host=config.get("cdp_host", "127.0.0.1"),
-            cdp_port=config.get("cdp_port", 9222),
-            docker_chrome=config.get("docker_chrome", False),
-        )
-        created = []
-        try:
-            bootstrapper = GrokAccountBootstrapper(account_mgr, gen)
-            created = bootstrapper.bootstrap_accounts(args.auto_create_accounts)
-        finally:
-            gen.stop_browser()
-
-        logger.info(
-            "Auto account bootstrap finished: %d/%d created",
-            len(created),
-            args.auto_create_accounts,
-        )
-        if created:
-            logger.info("Created accounts: %s", ", ".join(created))
-        return
 
     # ── Preflight ────────────────────────────────────────────────────
     if not check_ffmpeg():
@@ -119,33 +70,36 @@ def main():
         logger.error("No scenes in prompt file: %s", prompt_path)
         sys.exit(1)
 
-    logger.info(
-        "Loaded %d scenes from %s", len(prompt.scenes), prompt_path.name
-    )
+    logger.info("Loaded %d scenes from %s", len(prompt.scenes), prompt_path.name)
 
     # ── Schedule ─────────────────────────────────────────────────────
     clip_duration = config.get("clip_duration", CLIP_DURATION)
     schedule = build_schedule(prompt, clip_duration=clip_duration)
-    logger.info(
-        "Schedule: %d clips, ~%ds total",
-        schedule.total_clips, schedule.total_duration,
-    )
+    logger.info("Schedule: %d clips, ~%ds total", schedule.total_clips, schedule.total_duration)
 
     # ── Managers ─────────────────────────────────────────────────────
     clip_mgr = ClipManager(CLIPS_DIR)
     resume_mgr = ResumeManager(PROJECT_ROOT / "data")
 
-    # Resume or fresh start
     completed_clips: set = set()
-    if not args.fresh:
+    if args.fresh:
+        logger.info("Fresh start — clearing all clips and state")
+        if CLIPS_DIR.exists():
+            for child in CLIPS_DIR.iterdir():
+                if child.is_dir():
+                    shutil.rmtree(child)
+                elif child.name != "clips_meta.json":
+                    child.unlink()
+        state_file = PROJECT_ROOT / "data" / "pipeline_state.json"
+        if state_file.exists():
+            state_file.unlink()
+    else:
         existing = resume_mgr.load_existing()
         if existing and existing.status in ("running", "paused"):
             completed_clips = set(existing.completed_clips)
             logger.info(
                 "Resuming run %s — %d/%d clips done",
-                existing.run_id,
-                len(completed_clips),
-                schedule.total_clips,
+                existing.run_id, len(completed_clips), schedule.total_clips,
             )
         else:
             completed_clips = clip_mgr.get_completed_clip_ids()
@@ -158,79 +112,52 @@ def main():
 
     progress = ProgressTracker(schedule.total_clips, logging.getLogger("pipeline.progress"))
 
-    # ── Generator ────────────────────────────────────────────────────
-    generator = ChromeVideoGenerator(
-        profile_name=args.profile or config.get("chrome_profile", "grok_default"),
-        headless=args.headless or config.get("chrome_headless", False),
-        grok_url=config.get("grok_url", "https://arena.ai"),
+    # ── Generator setup (botasaurus only) ─────────────────────────
+    logger.info("Video generator backend: botasaurus")
+
+    acct_mgr = ArenaAccountManager(
+        credentials_dir=PROJECT_ROOT / "credentials",
+        cooldown=config.get("arena_account_cooldown", 86400),
+    )
+    account_limit = config.get("arena_profile_limits", 500)
+    proxy_url = config.get("arena_proxy", "")
+
+    generator = BotasaurusVideoGenerator(
         timeout=config.get("generation_timeout", 300),
         max_retries=config.get("max_retries", 3),
         download_dir=str(CLIPS_DIR),
-        cdp_host=config.get("cdp_host", "127.0.0.1"),
-        cdp_port=config.get("cdp_port", 9222),
-        docker_chrome=config.get("docker_chrome", False),
     )
+
+    active_account = None
+    logger.info("Botasaurus mode: %d accounts saved, limit %d", acct_mgr.account_count(), account_limit)
 
     # ── Generate ─────────────────────────────────────────────────────
     try:
         generator.start_browser()
 
-        target_url = (config.get("grok_url", "https://arena.ai") or "").lower()
-        is_arena = "arena.ai" in target_url
-        current_account = account_mgr.get_current_account()
-
-        if is_arena and (not current_account or not current_account.cookies):
-            arena_accounts_file = PROJECT_ROOT / "credentials" / "arena_accounts.json"
-            if arena_accounts_file.exists():
-                try:
-                    data = json.loads(arena_accounts_file.read_text())
-                    for acc in data.get("accounts", []):
-                        cookies = acc.get("cookies", [])
-                        has_login_cookie = any(
-                            c.get("name") == "arena-auth-prod-v1" and c.get("value")
-                            for c in cookies
-                        )
-                        if has_login_cookie:
-                            class _TempAccount:
-                                pass
-
-                            temp = _TempAccount()
-                            temp.name = acc.get("name", "arena_saved")
-                            temp.cookies = cookies
-                            current_account = temp
-                            break
-                except Exception as e:
-                    logger.warning("Failed loading arena_accounts.json: %s", e)
-
-        if current_account and current_account.cookies:
-            if generator.apply_account_cookies(current_account.cookies):
-                logger.info("Using saved account: %s", current_account.name)
-            else:
-                logger.warning("Failed to apply cookies for account '%s'", current_account.name)
-        elif account_mgr.account_count() > 0:
-            logger.warning("Accounts exist but current account has no cookies")
-        else:
-            logger.info("No saved accounts found; using profile session auth")
-
         previous_summary = ""
         last_frame_paths: list[str] = []
+
+        # Check for user-uploaded reference image for first scene
+        ref_img_dir = PROJECT_ROOT / "data" / "reference_images"
+        if ref_img_dir.exists():
+            for img in ref_img_dir.iterdir():
+                if img.is_file() and img.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
+                    last_frame_paths = [str(img)]
+                    logger.info("Using uploaded reference image for first scene: %s", img.name)
+                    break
 
         for scene_plan in schedule.scene_plans:
             scene = scene_plan.scene
             scene_log = SceneLogger(logging.getLogger("pipeline.scene"), scene.scene_id)
             scene_log.info(
                 "Starting scene %d: '%s' (%d clip)",
-                scene.scene_id,
-                scene.description[:60],
-                scene_plan.clip_count,
+                scene.scene_id, scene.description[:60], scene_plan.clip_count,
             )
 
             for clip_plan in scene_plan.clips:
                 clip_id = clip_plan.clip_id
-                clip_log = ClipLogger(
-                    logging.getLogger("pipeline.clip"),
-                    scene.scene_id, clip_id,
-                )
+                clip_log = ClipLogger(logging.getLogger("pipeline.clip"), scene.scene_id, clip_id)
 
                 # ── Skip if already done (resume) ───────────
                 if clip_id in completed_clips:
@@ -246,10 +173,8 @@ def main():
                     continue
 
                 # ── Decide whether to use reference frames ──
-                # continuous_with_previous: feed frames from previous scene
-                # Within the same scene (clip_index > 0): always feed frames
-                is_continuation_within_scene = clip_plan.clip_index > 0
-                use_ref = (scene.continuous_with_previous or is_continuation_within_scene) and bool(last_frame_paths)
+                is_continuation = clip_plan.clip_index > 0
+                use_ref = (scene.continuous_with_previous or is_continuation) and bool(last_frame_paths)
 
                 has_reference_frame = use_ref
                 ref_frames: list[str] = []
@@ -257,35 +182,22 @@ def main():
                     valid_ref = [p for p in last_frame_paths if Path(p).exists()]
                     ref_frames = valid_ref[-1:] if valid_ref else []
                     if ref_frames:
-                        reason = "within-scene continuation" if is_continuation_within_scene else "continuous_with_previous"
-                        clip_log.info(
-                            "Continuity ON (%s) — using %d reference frames: %s",
-                            reason,
-                            len(ref_frames),
-                            [Path(p).name for p in ref_frames],
-                        )
+                        reason = "within-scene" if is_continuation else "continuous_with_previous"
+                        clip_log.info("Continuity ON (%s) — %d ref frames", reason, len(ref_frames))
                     else:
                         has_reference_frame = False
                 else:
-                    if not scene.continuous_with_previous:
-                        clip_log.info("Continuity OFF — fresh scene (no reference frames)")
-                    else:
-                        clip_log.info("No previous frames available yet")
+                    clip_log.info("Continuity OFF — fresh scene")
 
                 # ── Build prompt ─────────────────────────────
-                clip_log.info(
-                    "Generating %s (%.1fs, %s)",
-                    clip_id,
-                    clip_plan.duration,
-                    "continuation" if has_reference_frame else "fresh",
-                )
+                clip_log.info("Generating %s (%.1fs, %s)", clip_id, clip_plan.duration,
+                              "continuation" if has_reference_frame else "fresh")
 
                 grok_prompt = build_prompt(
-                    prompt=prompt,
-                    scene=scene,
-                    clip=clip_plan,
+                    prompt=prompt, scene=scene, clip=clip_plan,
                     previous_clip_summary=previous_summary,
                     has_reference_frame=has_reference_frame,
+                    include_narration=config.get("grok_narration", False),
                 )
 
                 # ── Register clip ────────────────────────────
@@ -293,90 +205,139 @@ def main():
                 frame_dir = clip_mgr.get_frame_dir(scene.scene_id)
 
                 record = ClipRecord(
-                    clip_id=clip_id,
-                    scene_id=scene.scene_id,
-                    clip_index=clip_plan.clip_index,
-                    duration=clip_plan.duration,
-                    video_path=str(clip_path),
-                    prompt_used=grok_prompt[:1000],
-                    status="generating",
-                    timestamp=time.strftime("%Y-%m-%dT%H:%M:%S"),
+                    clip_id=clip_id, scene_id=scene.scene_id,
+                    clip_index=clip_plan.clip_index, duration=clip_plan.duration,
+                    video_path=str(clip_path), prompt_used=grok_prompt[:1000],
+                    status="generating", timestamp=time.strftime("%Y-%m-%dT%H:%M:%S"),
                 )
                 clip_mgr.register_clip(record)
                 resume_mgr.mark_clip_started(scene.scene_id, clip_id)
 
-                # ── Generate clip ────────────────────────────
+                # ── Account management ───────────────────────
                 result = None
-                rotation_attempts = 0
-                max_rotation_attempts = max(1, account_mgr.account_count())
-                while True:
+                max_account_retries = 3
+                for _acct_attempt in range(max_account_retries):
+                    need_new = (
+                        active_account is None
+                        or not active_account.is_available(acct_mgr._cooldown)
+                    )
+                    if need_new:
+                        try:
+                            new_acct = acct_mgr.get_next_account_for_video(
+                                account_limit, proxy_url=proxy_url or "",
+                            )
+                        except ArenaRateLimitError:
+                            clip_log.warning("All accounts rate-limited")
+                            new_acct = None
+                        except Exception as acct_err:
+                            clip_log.error("Account retrieval failed: %s", acct_err)
+                            new_acct = None
+
+                        if new_acct:
+                            if new_acct.email and new_acct.password:
+                                generator.login_with_credentials(new_acct.email, new_acct.password)
+                                clip_log.info("Using account %s (%d/%d)",
+                                              new_acct.name, acct_mgr.account_count(), account_limit)
+                                active_account = new_acct
+                            else:
+                                clip_log.warning("Account %s has no credentials — creating new", new_acct.name)
+                                try:
+                                    new_acct = acct_mgr.create_account_headless(proxy_url or "")
+                                    if new_acct and new_acct.email and new_acct.password:
+                                        generator.login_with_credentials(new_acct.email, new_acct.password)
+                                        active_account = new_acct
+                                        clip_log.info("Created & using %s", new_acct.name)
+                                    else:
+                                        clip_log.error("Account creation returned no credentials")
+                                        new_acct = None
+                                except Exception as e:
+                                    clip_log.error("Account creation failed: %s", e)
+                                    new_acct = None
+
+                        if not new_acct:
+                            clip_log.error("No account available for %s", clip_id)
+                            result = GenerationResult(success=False, error="Account creation failed")
+                            break
+
+                    # ── Generate clip ────────────────────────────
                     result = generator.generate_clip(
-                        prompt_text=grok_prompt,
-                        output_path=clip_path,
+                        prompt_text=grok_prompt, output_path=clip_path,
                         reference_frames=ref_frames if ref_frames else None,
                         clip_duration=clip_plan.duration,
                     )
 
-                    if not result.rate_limited:
+                    if result.success and active_account:
+                        acct_mgr.mark_video_generated(active_account.name)
                         break
-
-                    clip_log.warning("Rate-limited on %s", clip_id)
-                    if account_mgr.account_count() <= 1:
+                    elif result.rate_limited and active_account:
+                        acct_mgr.mark_rate_limited(active_account.name)
+                        clip_log.warning("Rate-limited on %s — will rotate", clip_id)
+                        active_account = None
+                    elif not result.success and active_account:
+                        error_lower = (result.error or "").lower()
+                        if "account_not_recognized" in error_lower:
+                            clip_log.warning(
+                                "Account %s not recognized by Arena — invalidating & retrying",
+                                active_account.name,
+                            )
+                            acct_mgr.mark_rate_limited(active_account.name)
+                            active_account = None
+                            continue  # retry with next account
+                        elif any(kw in error_lower for kw in ["login", "auth", "unauthorized", "password"]):
+                            clip_log.warning("Account %s auth error — forcing rotation", active_account.name)
+                            active_account = None
                         break
-
-                    rotation_attempts += 1
-                    if rotation_attempts > max_rotation_attempts:
-                        clip_log.warning("No more accounts available to rotate for %s", clip_id)
-                        break
-
-                    if not account_mgr.mark_rate_limited():
-                        next_account = account_mgr.wait_for_available_account()
                     else:
-                        next_account = account_mgr.get_current_account()
-
-                    if not next_account or not next_account.cookies:
-                        clip_log.warning("Rotation selected no valid account")
                         break
 
-                    applied = generator.apply_account_cookies(next_account.cookies)
-                    if not applied:
-                        clip_log.warning("Failed applying rotated account '%s'", next_account.name)
-                        break
-
-                    clip_log.info("Rotated to account '%s' and retrying %s", next_account.name, clip_id)
-
+                # ── Post-generation ──────────────────────────
                 if result.success:
-                    # Extract key frames for continuity
-                    extracted_frames = extract_key_frames(
-                        clip_path, output_dir=frame_dir
-                    )
+                    extracted_frames = extract_key_frames(clip_path, output_dir=frame_dir)
                     only_last = [str(f) for f in extracted_frames if Path(f).exists()]
                     last_frame_paths = only_last[-1:] if only_last else []
                     previous_summary = result.summary or f"Clip {clip_plan.clip_index + 1} of scene {scene.scene_id}"
 
                     record.status = "done"
                     record.video_path = result.video_path or str(clip_path)
+                    record.grok_url = result.grok_url or ""
                     record.frame_path = ",".join(last_frame_paths)
                     record.summary = previous_summary
+
+                    # TTS narration
+                    enable_tts = config.get("tts_enabled", True)
+                    if enable_tts and scene.narration and not config.get("grok_narration", False):
+                        try:
+                            narration_text = scene.narration.strip()
+                            if narration_text:
+                                narration_audio = CLIPS_DIR / f"{clip_id}_narration.mp3"
+                                clip_log.info("Generating TTS: %s...", narration_text[:60])
+                                audio_path = generate_narration(
+                                    text=narration_text, output_path=str(narration_audio),
+                                    lang=config.get("tts_language"), voice_override=config.get("tts_voice"),
+                                )
+                                if audio_path and Path(audio_path).exists():
+                                    narrated_path = CLIPS_DIR / f"{clip_id}_narrated.mp4"
+                                    overlaid = overlay_narration_on_clip(
+                                        video_path=str(result.video_path or clip_path),
+                                        narration_path=str(audio_path), output_path=str(narrated_path),
+                                    )
+                                    if overlaid:
+                                        narrated_path.replace(result.video_path or clip_path)
+                                        clip_log.info("Narration overlaid on clip")
+                        except Exception as e:
+                            clip_log.warning("TTS narration error: %s", e)
+
                     clip_mgr.register_clip(record)
                     resume_mgr.mark_clip_completed(clip_id)
                     progress.clip_done(clip_id)
-
-                    clip_log.info(
-                        "✅ Clip generated in %.0fs: %s",
-                        result.generation_time, clip_path.name,
-                    )
+                    clip_log.info("Clip generated in %.0fs: %s", result.generation_time, clip_path.name)
                 else:
                     record.status = "failed"
                     record.error = result.error
                     clip_mgr.register_clip(record)
                     resume_mgr.mark_clip_failed(clip_id, result.error)
                     progress.clip_failed(clip_id, result.error)
-
-                    clip_log.error(
-                        "Failed to generate %s: %s",
-                        clip_id, result.error,
-                    )
+                    clip_log.error("Failed to generate %s: %s", clip_id, result.error)
 
             scene_log.info("Scene %d complete", scene.scene_id)
 
@@ -395,18 +356,15 @@ def main():
 
     # ── Merge ────────────────────────────────────────────────────────
     logger.info("All clips generated — merging...")
-
     clip_paths = clip_mgr.get_all_completed_paths()
     if clip_paths:
         output_path = PROJECT_ROOT / config.get("output_path", "output/final_video.mp4")
         merged = merge_clips(
-            clip_paths=clip_paths,
-            output_path=output_path,
-            resolution=config.get("resolution", "1920x1080"),
-            fps=config.get("fps", 30),
+            clip_paths=clip_paths, output_path=output_path,
+            resolution=config.get("resolution", "1920x1080"), fps=config.get("fps", 30),
         )
         if merged:
-            logger.info("🎬 Final video: %s", merged)
+            logger.info("Final video: %s", merged)
         else:
             logger.error("Merge failed")
     else:

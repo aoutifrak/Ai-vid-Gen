@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus/browser_decorator.py", line 199, in run_task
+    result = func(driver, data)
+  File "/home/aoutifra/Desktop/yt/pipeline/botasaurus_adapter.py", line 1142, in _video_task
+    agree_post = driver.run_js("""
+        for (const b of document.querySelectorAll('button')) {
+    ...<7 lines>...
+        return 'none';
+    """)
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/driver.py", line 746, in run_js
+    return self._tab.evaluate(script,args=args,await_promise=True)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/tab.py", line 1010, in evaluate
+    response = self.send(
+        cdp.runtime.evaluate(
+    ...<4 lines>...
+        )
+    )
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/connection.py", line 286, in send
+    self.open()
+    ~~~~~~~~~^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/connection.py", line 167, in open
+    self.wait_for_socket_connection()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/connection.py", line 190, in wait_for_socket_connection
+    self.raise_connection_failure_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/connection.py", line 182, in raise_connection_failure_exception
+    raise Exception(self._connection_failure_message)
+Exception: [Errno 111] Connection refused

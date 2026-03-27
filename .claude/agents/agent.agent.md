@@ -23,3 +23,4 @@ Execution rules:
 - If you need to ask the user for more info, be specific about what you need and why.
 - Read the `MEMORY_CHANGES.md` file before every change to understand the history of recent modifications and their context. And read the codebase
 - After every code change, append an entry to `MEMORY_CHANGES.md` with: files changed, what changed, why, and validation.
+- run the final code through user validation before considering the task complete.

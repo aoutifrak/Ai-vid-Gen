@@ -25,6 +25,7 @@ class ClipRecord:
     frame_path: str = ""       # comma-separated paths to extracted frames
     prompt_used: str = ""
     summary: str = ""
+    grok_url: str = ""         # URL to video on Grok platform (if available)
     status: str = "pending"    # pending, generating, done, failed
     error: str = ""
     timestamp: str = ""

@@ -306,6 +306,35 @@ def _run_ffmpeg(cmd: list, output: Path) -> Optional[Path]:
         return None
 
 
+def trim_to_duration(
+    input_path: str | Path,
+    output_path: str | Path,
+    max_seconds: float = 8.0,
+) -> Optional[Path]:
+    """
+    Trim a video to the first ``max_seconds`` using stream copy (fast).
+
+    Returns the output path on success, or None on failure.
+    """
+    input_path = Path(input_path)
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+
+    if not input_path.exists() or input_path.stat().st_size == 0:
+        logger.error("Cannot trim — input missing or empty: %s", input_path)
+        return None
+
+    cmd = [
+        "ffmpeg", "-y",
+        "-i", str(input_path),
+        "-t", str(max_seconds),
+        "-c", "copy",
+        "-movflags", "+faststart",
+        str(output_path),
+    ]
+    return _run_ffmpeg(cmd, output_path)
+
+
 def get_video_info(video_path: str | Path) -> dict:
     """Get basic info (duration, resolution, fps) for a video file."""
     cmd = [

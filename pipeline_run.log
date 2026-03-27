@@ -1,0 +1,117 @@
+2026-03-27 10:43:07 [INFO    ] pipeline.prompt_loader: Loaded 61 scenes from prompt.json (duration: 7s each)
+2026-03-27 10:43:07 [INFO    ] pipeline.main: Loaded 61 scenes from prompt.json
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast, pitch-black ocean surrounds a lone professional dive
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 2: 1 clip (~7s) — The diver continues descending as visibility rapidly decreas
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 3: 1 clip (~7s) — Darkness intensifies as the diver sinks deeper, the environm
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 4: 1 clip (~7s) — A faint, undefined silhouette slowly appears in the distance
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 5: 1 clip (~7s) — A massive shipwreck gradually emerges from the darkness, cov
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 6: 1 clip (~7s) — The diver floats near the enormous wreck, its towering struc
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 7: 1 clip (~7s) — The diver finally reaches the ocean floor, disturbing fine s
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 8: 1 clip (~7s) — The diver carefully approaches the entrance of the wreck, a 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 9: 1 clip (~7s) — Inside the wreck, a corroded metal staircase creaks under pr
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 10: 1 clip (~7s) — The diver pauses inside the wreck, scanning the dark interio
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 1: 1 clip (~7s) — A vast, pitch-black ocean surrounds a lone professional dive
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 2: 1 clip (~7s) — The diver continues descending as visibility rapidly decreas
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 3: 1 clip (~7s) — Darkness intensifies as the diver sinks deeper, the environm
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 4: 1 clip (~7s) — A faint, undefined silhouette slowly appears in the distance
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 5: 1 clip (~7s) — A massive shipwreck gradually emerges from the darkness, cov
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 6: 1 clip (~7s) — The diver floats near the enormous wreck, its towering struc
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 7: 1 clip (~7s) — The diver finally reaches the ocean floor, disturbing fine s
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 8: 1 clip (~7s) — The diver carefully approaches the entrance of the wreck, a 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 9: 1 clip (~7s) — Inside the wreck, a corroded metal staircase creaks under pr
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 10: 1 clip (~7s) — The diver pauses inside the wreck, scanning the dark interio
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 11: 1 clip (~7s) — Inside the wreck, a large room appears filled with scattered
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 12: 1 clip (~7s) — A faint reflection catches the diver’s attention from a smal
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 13: 1 clip (~7s) — A well-preserved object emerges from the sediment, untouched
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 14: 1 clip (~7s) — The diver scans the environment, realizing the absence of an
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 15: 1 clip (~7s) — A heavy metal door appears deeper in the wreck, slightly ope
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 16: 1 clip (~7s) — The diver slowly extends his hand toward the door, hesitatin
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 17: 1 clip (~7s) — The door opens slowly, revealing a pitch-black corridor swal
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 18: 1 clip (~7s) — Inside the corridor, debris floats in complete stillness, cr
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 19: 1 clip (~7s) — The diver rotates slowly, observing the environment with fas
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 20: 1 clip (~7s) — Cracks form in the ceiling above, with particles slowly fall
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 21: 1 clip (~7s) — The diver proceeds deeper into the corridor, the darkness gr
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 22: 1 clip (~7s) — The diver’s light flickers slightly, creating momentary dark
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 23: 1 clip (~7s) — The diver suddenly turns around to check behind him, sensing
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 24: 1 clip (~7s) — A large chest appears in the corner, partially buried in sed
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 25: 1 clip (~7s) — The chest appears untouched, with no visible damage or corro
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 41: 1 clip (~7s) — The diver backs slowly through a narrow corridor as a faint 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 42: 1 clip (~7s) — A distant shadow flickers across a broken doorway ahead, bar
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 43: 1 clip (~7s) — The diver slowly approaches the doorway, light shaking sligh
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 44: 1 clip (~7s) — Inside the room, nothing appears at first glance—only broken
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 45: 1 clip (~7s) — A sudden movement behind the diver disturbs floating particl
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 46: 1 clip (~7s) — The diver suddenly turns as the motion behind becomes more o
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 47: 1 clip (~7s) — The corridor behind is empty, but the silence now feels heav
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 48: 1 clip (~7s) — The diver begins moving faster, leaving the room and heading
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 49: 1 clip (~7s) — The path seems unfamiliar now, corridors appearing different
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 50: 1 clip (~7s) — A distant echoing thud reverberates through the wreck, shaki
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 60: 1 clip (~7s) — The diver reaches a partially collapsed corridor blocking th
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 70: 1 clip (~7s) — The diver swims rapidly through a tight passage, scraping wa
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 80: 1 clip (~7s) — A faint glow ahead suggests an opening, offering a possible 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 81: 1 clip (~7s) — The diver bursts through a narrow exit in the wreck, emergin
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 82: 1 clip (~7s) — The wreck looms behind the diver in darkness, now appearing 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 83: 1 clip (~7s) — A faint flicker of movement appears near the wreck’s hull, b
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 84: 1 clip (~7s) — The shape disappears instantly as the light reaches it, leav
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 85: 1 clip (~7s) — The diver turns upward, beginning ascent toward faint light 
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 86: 1 clip (~7s) — As the diver ascends, the darkness below begins to blur into
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 87: 1 clip (~7s) — A faint echo rises from below, distorted and unnatural, caus
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 88: 1 clip (~7s) — The abyss below appears completely empty, yet unsettlingly v
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 89: 1 clip (~7s) — A massive shadow shifts far below, barely distinguishable fr
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 90: 1 clip (~7s) — The shadow slowly turns, its scale becoming more apparent as
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 100: 1 clip (~7s) — The diver accelerates upward rapidly, abandoning all caution
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 110: 1 clip (~7s) — The surface light grows brighter, almost blinding, as the di
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Scene 120: 1 clip (~7s) — As the diver reaches the surface, the camera slowly tilts do
+2026-03-27 10:43:07 [INFO    ] pipeline.scene_scheduler: Schedule: 61 scenes = 61 clips, ~427s total
+2026-03-27 10:43:07 [INFO    ] pipeline.main: Schedule: 61 clips, ~427s total
+2026-03-27 10:43:07 [INFO    ] pipeline.clip_manager: Loaded 51 clip records
+2026-03-27 10:43:07 [INFO    ] pipeline.resume_manager: Loaded existing run: run_20260327_103722 — 0/61 completed
+2026-03-27 10:43:07 [INFO    ] pipeline.main: Resuming run run_20260327_103722 — 0/61 clips done
+2026-03-27 10:43:07 [INFO    ] pipeline.resume_manager: New pipeline run: run_20260327_104307 (61 clips)
+2026-03-27 10:43:07 [INFO    ] pipeline.main: Video generator backend: botasaurus
+2026-03-27 10:43:07 [INFO    ] pipeline.arena_account_manager: Loaded 6 Arena accounts from /home/aoutifra/Desktop/yt/credentials/arena_accounts.json
+2026-03-27 10:43:07 [INFO    ] pipeline.main: Botasaurus mode: 6 accounts saved, limit 500
+2026-03-27 10:43:07 [INFO    ] pipeline.scene [Scene 1]: Starting scene 1: 'A vast, pitch-black ocean surrounds a lone professional dive' (1 clip)
+2026-03-27 10:43:07 [INFO    ] pipeline.clip [Scene 1 / scene1_clip000]: Continuity OFF — fresh scene (no reference frames)
+2026-03-27 10:43:07 [INFO    ] pipeline.clip [Scene 1 / scene1_clip000]: Generating scene1_clip000 (7.0s, fresh)
+2026-03-27 10:43:07 [INFO    ] pipeline.botasaurus_video_generator: Stored credentials for arenazctlyvru6i@sharebot.net (browser login deferred to generate_clip)
+2026-03-27 10:43:07 [INFO    ] pipeline.clip [Scene 1 / scene1_clip000]: Using Arena account arena_132 (6/500)
+2026-03-27 10:43:07 [INFO    ] pipeline.botasaurus_video_generator: Botasaurus generate attempt 1/3 for scene1_clip000.mp4
+2026-03-27 10:43:08 [INFO    ] pipeline.botasaurus_adapter: === Video generation attempt 1/2 ===
+Running
+2026-03-27 10:43:08 [INFO    ] pipeline.botasaurus_adapter: Step 1: Opening Arena...
+Sleeping for 3 seconds...
+2026-03-27 10:43:15 [INFO    ] pipeline.botasaurus_adapter: Step 2: Accepting cookies...
+Sleeping for 1 seconds...
+2026-03-27 10:43:16 [INFO    ] pipeline.botasaurus_adapter: Step 3: Logging in as arenazctlyvru6i@sharebot.net ...
+Sleeping for 3 seconds...
+2026-03-27 10:43:19 [INFO    ] pipeline.botasaurus_adapter: Email field found: input[type="email"]
+Sleeping for 1 seconds...
+Sleeping for 3 seconds...
+2026-03-27 10:43:23 [INFO    ] pipeline.botasaurus_adapter: Password field found: input[type="password"]
+Sleeping for 0.5 seconds...
+2026-03-27 10:43:24 [INFO    ] pipeline.botasaurus_adapter: Password field value length: 12 (expected 12)
+2026-03-27 10:43:24 [INFO    ] pipeline.botasaurus_adapter: Sign-in button click result: submit-text:Login
+Sleeping for 5 seconds...
+2026-03-27 10:43:29 [INFO    ] pipeline.botasaurus_adapter: After login, URL: https://arena.ai/video
+2026-03-27 10:43:29 [INFO    ] pipeline.botasaurus_adapter: Step 5: Entering prompt...
+2026-03-27 10:43:29 [INFO    ] pipeline.botasaurus_adapter: Found prompt field: textarea[name="message"]
+Sleeping for 1 seconds...
+2026-03-27 10:43:30 [INFO    ] pipeline.botasaurus_adapter: Step 6: Submitting prompt...
+2026-03-27 10:43:30 [INFO    ] pipeline.botasaurus_adapter: Submit result: container-submit
+Sleeping for 3 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+Sleeping for 1 seconds...
+2026-03-27 10:43:43 [INFO    ] pipeline.botasaurus_adapter: Step 7: Waiting for video generation (timeout=300s)...
+Sleeping for 15 seconds...
+2026-03-27 10:43:58 [INFO    ] pipeline.botasaurus_adapter: Video URL found after 15s (poll #1): https://d8jfryg4dyqir6b8.public.blob.vercel-storage.com/youtube-channel-ad.mp4
+2026-03-27 10:43:58 [INFO    ] pipeline.botasaurus_adapter: Downloading video: https://d8jfryg4dyqir6b8.public.blob.vercel-storage.com/youtube-channel-ad.mp4
+2026-03-27 10:43:59 [INFO    ] pipeline.botasaurus_adapter: Video saved: /home/aoutifra/Desktop/yt/data/temp_clips/scene1/arena_video_1774604639.mp4 (657.9 KB)
+2026-03-27 10:43:59 [INFO    ] pipeline.arena_account_manager: Marked arena_132 as used — next available in 86400s

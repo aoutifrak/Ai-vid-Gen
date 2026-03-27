@@ -1,146 +1,1464 @@
 [
-{
-"scene_id": 1,
-"continuous_with_previous": false,
-"description": "Quiet nighttime city street with wet pavement reflecting dim yellow streetlights. A small dog slowly walks along the sidewalk, his paws tapping softly. His loose collar tag clinks faintly as rain puddles shimmer around him.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Small dog walking slowly along sidewalk",
-"Light rain droplets falling into puddles",
-"Collar tag swinging slightly with each step"
-],
-"camera_effects": [
-"Slow cinematic tracking shot following dog",
-"Low ground-level framing"
-],
-"style": "soft cinematic animation",
-"emotion_tone": "lonely and reflective"
-},
-"audio_guide": {
-"background_music": "soft emotional piano",
-"sound_effects": "gentle rain and faint collar tag clink"
-},
-"narration": "A small dog wanders along a quiet street. His paws tap softly against wet pavement. His collar hangs loose, tag clinking faintly with every step. The night air smells of rain and distant food carts."
-},
-{
-"scene_id": 2,
-"continuous_with_previous": true,
-"description": "The dog suddenly pauses in the middle of the sidewalk under a glowing streetlight. His ears lift sharply as he listens toward the distant street.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog stopping suddenly",
-"Ears lifting alertly",
-"Tail twitching slightly"
-],
-"camera_effects": [
-"Slow push-in toward dog's face",
-"Shallow depth of field"
-],
-"style": "emotional character focus",
-"emotion_tone": "hopeful suspense"
-},
-"audio_guide": {
-"background_music": "light suspenseful tones",
-"sound_effects": "distant car door closing"
-},
-"narration": "He stops. Ears lift. Somewhere far away, a car door shuts. For a moment he waits, tail twitching, hoping it is the familiar sound of home. But the street stays empty."
-},
-{
-"scene_id": 3,
-"continuous_with_previous": true,
-"description": "The dog lowers his nose and begins slowly sniffing along the sidewalk. Warm light from a nearby bakery window glows softly while his shadow stretches across the pavement.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog sniffing the ground while walking slowly",
-"Soft bakery light flickering in window",
-"Dog shadow stretching across pavement"
-],
-"camera_effects": [
-"Side tracking shot following dog",
-"Low-angle cinematic framing"
-],
-"style": "soft atmospheric realism",
-"emotion_tone": "searching and uncertain"
-},
-"audio_guide": {
-"background_music": "quiet ambient piano",
-"sound_effects": "soft sniffing and distant city ambience"
-},
-"narration": "The dog moves again, nose close to the ground. He follows faint scents—bread from a bakery, damp grass, the fading trail of many strangers. Streetlights glow above him, stretching his small shadow across the sidewalk."
-},
-{
-"scene_id": 4,
-"continuous_with_previous": true,
-"description": "Cold wind blows through the street. The small dog curls beside a closed shop door, shivering slightly while distant footsteps approach from down the sidewalk.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Dog curling beside door",
-"Light wind moving fur and loose paper",
-"Distant human silhouette approaching"
-],
-"camera_effects": [
-"Slow zoom from wide shot toward dog",
-"Soft vignette lighting"
-],
-"style": "dramatic emotional animation",
-"emotion_tone": "vulnerable but hopeful"
-},
-"audio_guide": {
-"background_music": "soft emotional strings",
-"sound_effects": "cold wind and approaching footsteps"
-},
-"narration": "A cold breeze passes. He curls briefly beside a shop door, shivering. Footsteps approach. The dog lifts his head, hopeful eyes watching the stranger."
-},
-{
-"scene_id": 5,
-"continuous_with_previous": true,
-"description": "A stranger slowly kneels beside the dog on the sidewalk. A gentle hand reaches forward as the dog cautiously leans closer to sniff.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Person kneeling slowly",
-"Hand extending carefully toward dog",
-"Dog stepping forward to sniff"
-],
-"camera_effects": [
-"Close-up shot of dog and hand",
-"Slow emotional push-in"
-],
-"style": "warm character interaction",
-"emotion_tone": "gentle trust"
-},
-"audio_guide": {
-"background_music": "soft hopeful piano notes",
-"sound_effects": "collar tag rattling softly"
-},
-"narration": "The person kneels slowly. A hand reaches out. The dog hesitates… then inches forward, sniffing. The tag on his collar rattles softly."
-},
-{
-"scene_id": 6,
-"continuous_with_previous": true,
-"description": "Under the streetlight the stranger reads the dog's collar tag while pulling out a phone. The dog looks up as his tail slowly begins wagging.",
-"reference_image": "attached",
-"animation_instructions": {
-"main_actions": [
-"Person reading the collar tag",
-"Phone being pulled from pocket",
-"Dog tail slowly wagging"
-],
-"camera_effects": [
-"Gentle upward tilt toward dog's hopeful face",
-"Soft fade-out ending"
-],
-"style": "warm cinematic closing",
-"emotion_tone": "hopeful resolution"
-},
-"audio_guide": {
-"background_music": "warm uplifting piano resolution",
-"sound_effects": "soft rain and quiet tail wag movement"
-},
-"narration": "The stranger reads the name on the tag, pulls out a phone… and the dog’s tail begins to wag."
-}
+  {
+    "scene_id": 1,
+    "continuous_with_previous": false,
+    "description": "A vast, pitch-black ocean surrounds a lone professional diver descending slowly, his helmet light piercing through dense floating particles and revealing nothing but endless depth below.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver descending slowly with controlled breathing",
+        "Continuous stream of bubbles rising upward",
+        "Helmet light scanning left and right into darkness"
+      ],
+      "camera_effects": [
+        "Wide establishing shot transitioning into slow downward tracking",
+        "Subtle underwater sway to simulate floating camera",
+        "Soft vignette darkening edges"
+      ],
+      "style": "cinematic underwater realism ultra detailed",
+      "emotion_tone": "calm immersive isolation"
+    },
+    "audio_guide": {
+      "background_music": "deep ambient ocean drones with slow evolving tones",
+      "sound_effects": "clear breathing regulator, constant bubble stream, distant low-frequency ocean rumble"
+    },
+    "narration": "Ok… je commence la descente. Tout semble calme pour l’instant, mais plus je m’enfonce, plus l’obscurité devient épaisse et oppressante autour de moi."
+  },
+  {
+    "scene_id": 2,
+    "continuous_with_previous": true,
+    "description": "The diver continues descending as visibility rapidly decreases, suspended particles thickening and reflecting his light in chaotic patterns, reducing depth perception.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver adjusting head position to scan surroundings",
+        "Particles drifting densely across frame",
+        "Light beam diffusing in water"
+      ],
+      "camera_effects": [
+        "Close-up on helmet light cutting through particles",
+        "Depth blur effect increasing gradually",
+        "Slow forward drift"
+      ],
+      "style": "immersive documentary realism",
+      "emotion_tone": "calm with growing awareness"
+    },
+    "audio_guide": {
+      "background_music": "low atmospheric drone with subtle high-frequency tension layer",
+      "sound_effects": "muffled underwater ambience, breathing slightly louder"
+    },
+    "narration": "La visibilité devient de plus en plus faible. L’eau est chargée de particules, et ma lampe peine à percer cette obscurité dense qui semble absorber toute lumière."
+  },
+  {
+    "scene_id": 3,
+    "continuous_with_previous": true,
+    "description": "Darkness intensifies as the diver sinks deeper, the environment becoming eerily silent, with only faint traces of movement and diminishing bubbles.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slower descent with reduced motion",
+        "Minimal bubble output",
+        "Stillness dominating environment"
+      ],
+      "camera_effects": [
+        "Wide shot emphasizing emptiness",
+        "Very slow zoom out",
+        "Reduced motion stabilization"
+      ],
+      "style": "cinematic isolation minimalistic",
+      "emotion_tone": "curiosity mixed with unease"
+    },
+    "audio_guide": {
+      "background_music": "near silence with faint low hum",
+      "sound_effects": "soft breathing only, distant pressure-like rumble"
+    },
+    "narration": "Plus je descends, plus le silence devient total. Même les bulles semblent disparaître. C’est comme si l’océan lui-même retenait son souffle autour de moi."
+  },
+  {
+    "scene_id": 4,
+    "continuous_with_previous": true,
+    "description": "A faint, undefined silhouette slowly appears in the distance, barely distinguishable from the surrounding darkness as the diver focuses his light.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver abruptly turning head",
+        "Light beam locking onto distant shape",
+        "Subtle movement of shadow"
+      ],
+      "camera_effects": [
+        "Zoom toward distant silhouette",
+        "Light flicker effect for tension",
+        "Slight handheld instability"
+      ],
+      "style": "mysterious cinematic reveal",
+      "emotion_tone": "curiosity turning into tension"
+    },
+    "audio_guide": {
+      "background_music": "rising tension strings very subtle",
+      "sound_effects": "faint heartbeat layered with breathing"
+    },
+    "narration": "Attendez… je crois voir quelque chose au loin. Une forme, difficile à distinguer, mais bien réelle. Je vais m’approcher doucement pour mieux comprendre ce que c’est."
+  },
+  {
+    "scene_id": 5,
+    "continuous_with_previous": true,
+    "description": "A massive shipwreck gradually emerges from the darkness, covered in corrosion, marine life, and thick layers of sediment, stretching far beyond visibility.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Wreck slowly revealed as diver approaches",
+        "Small fish scattering away",
+        "Light traveling across hull surface"
+      ],
+      "camera_effects": [
+        "Wide cinematic reveal shot",
+        "Slow horizontal pan across structure",
+        "Depth fog effect"
+      ],
+      "style": "epic underwater cinematic discovery",
+      "emotion_tone": "surprise and awe"
+    },
+    "audio_guide": {
+      "background_music": "deep orchestral swell with slow rise",
+      "sound_effects": "metal creaks, distant echoes"
+    },
+    "narration": "Oui… c’est une épave. Elle est gigantesque, bien plus grande que ce que j’imaginais. Elle repose ici depuis des années, peut-être des décennies, complètement oubliée."
+  },
+  {
+    "scene_id": 6,
+    "continuous_with_previous": true,
+    "description": "The diver floats near the enormous wreck, its towering structure extending upward into darkness, creating a sense of overwhelming scale.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver hovering motionless",
+        "Light scanning vertical structure",
+        "Debris drifting slowly"
+      ],
+      "camera_effects": [
+        "Low angle shot emphasizing scale",
+        "Slow vertical tilt upward",
+        "Gentle floating motion"
+      ],
+      "style": "cinematic admiration ultra scale",
+      "emotion_tone": "admiration and disbelief"
+    },
+    "audio_guide": {
+      "background_music": "slow awe-inspiring orchestral tones",
+      "sound_effects": "deep ocean hum and distant metallic resonance"
+    },
+    "narration": "Elle est immense… je me sens minuscule à côté. Chaque détail raconte une histoire, mais aussi un danger potentiel. Je dois rester concentré et prudent."
+  },
+  {
+    "scene_id": 7,
+    "continuous_with_previous": true,
+    "description": "The diver finally reaches the ocean floor, disturbing fine sediment that rises slowly into the water, partially obscuring visibility.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Feet touching seabed",
+        "Sediment cloud expanding",
+        "Diver stabilizing posture"
+      ],
+      "camera_effects": [
+        "Ground-level close perspective",
+        "Slow motion sediment particles",
+        "Slight camera shake on impact"
+      ],
+      "style": "realistic grounded underwater",
+      "emotion_tone": "calm control"
+    },
+    "audio_guide": {
+      "background_music": "low ambient stable tone",
+      "sound_effects": "soft sand movement and muffled thump"
+    },
+    "narration": "Je suis au fond maintenant. Le sol est instable, chaque mouvement soulève du sable. Je dois contrôler chacun de mes gestes pour éviter de perdre complètement la visibilité."
+  },
+  {
+    "scene_id": 8,
+    "continuous_with_previous": true,
+    "description": "The diver carefully approaches the entrance of the wreck, a dark opening swallowing the light beam and revealing nothing beyond.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow forward movement toward entrance",
+        "Light probing inside darkness",
+        "Floating debris near doorway"
+      ],
+      "camera_effects": [
+        "Forward tracking shot",
+        "Gradual dark exposure shift",
+        "Slight camera tension shake"
+      ],
+      "style": "tense cinematic exploration",
+      "emotion_tone": "focused tension"
+    },
+    "audio_guide": {
+      "background_music": "low tension build with subtle pulses",
+      "sound_effects": "breathing louder, distant creaks"
+    },
+    "narration": "Je vais entrer. L’intérieur est complètement sombre, et je ne peux rien distinguer au-delà de cette ouverture. Mais c’est là que se trouvent les réponses."
+  },
+  {
+    "scene_id": 9,
+    "continuous_with_previous": true,
+    "description": "Inside the wreck, a corroded metal staircase creaks under pressure, partially broken and covered in rust and debris.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver stepping cautiously",
+        "Stairs shifting slightly",
+        "Rust particles falling"
+      ],
+      "camera_effects": [
+        "Close-up on feet placement",
+        "Micro shake on contact",
+        "Shallow depth focus"
+      ],
+      "style": "fragile tension realism",
+      "emotion_tone": "light tension and caution"
+    },
+    "audio_guide": {
+      "background_music": "tense minimal tones",
+      "sound_effects": "metal creaks and cracking sounds"
+    },
+    "narration": "Ces escaliers semblent fragiles. Chaque pas pourrait les faire céder. Je dois avancer lentement, tester chaque appui avant de continuer plus profondément dans l’épave."
+  },
+  {
+    "scene_id": 10,
+    "continuous_with_previous": true,
+    "description": "The diver pauses inside the wreck, scanning the dark interior as shadows shift subtly in the background.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow head scanning motion",
+        "Light sweeping across walls",
+        "Subtle shadow movement"
+      ],
+      "camera_effects": [
+        "Slow circular pan",
+        "Dark vignette edges",
+        "Focus breathing effect"
+      ],
+      "style": "suspenseful cinematic realism",
+      "emotion_tone": "prudence and alertness"
+    },
+    "audio_guide": {
+      "background_music": "low suspense hum with subtle pulses",
+      "sound_effects": "echoing bubbles and distant metallic echoes"
+    },
+    "narration": "Je dois faire attention. Quelque chose semble étrange ici. Les ombres bougent légèrement, ou peut-être que c’est juste mon imagination… mais je reste sur mes gardes."
+  },
+  {
+    "scene_id": 1,
+    "continuous_with_previous": false,
+    "description": "A vast, pitch-black ocean surrounds a lone professional diver descending slowly, his helmet light piercing through dense floating particles and revealing nothing but endless depth below.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver descending slowly with controlled breathing",
+        "Continuous stream of bubbles rising upward",
+        "Helmet light scanning left and right into darkness"
+      ],
+      "camera_effects": [
+        "Wide establishing shot transitioning into slow downward tracking",
+        "Subtle underwater sway to simulate floating camera",
+        "Soft vignette darkening edges"
+      ],
+      "style": "cinematic underwater realism ultra detailed",
+      "emotion_tone": "calm immersive isolation"
+    },
+    "audio_guide": {
+      "background_music": "deep ambient ocean drones with slow evolving tones",
+      "sound_effects": "clear breathing regulator, constant bubble stream, distant low-frequency ocean rumble"
+    },
+    "narration": "Ok… je commence la descente. Tout semble calme pour l’instant, mais plus je m’enfonce, plus l’obscurité devient épaisse et oppressante autour de moi."
+  },
+  {
+    "scene_id": 2,
+    "continuous_with_previous": true,
+    "description": "The diver continues descending as visibility rapidly decreases, suspended particles thickening and reflecting his light in chaotic patterns, reducing depth perception.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver adjusting head position to scan surroundings",
+        "Particles drifting densely across frame",
+        "Light beam diffusing in water"
+      ],
+      "camera_effects": [
+        "Close-up on helmet light cutting through particles",
+        "Depth blur effect increasing gradually",
+        "Slow forward drift"
+      ],
+      "style": "immersive documentary realism",
+      "emotion_tone": "calm with growing awareness"
+    },
+    "audio_guide": {
+      "background_music": "low atmospheric drone with subtle high-frequency tension layer",
+      "sound_effects": "muffled underwater ambience, breathing slightly louder"
+    },
+    "narration": "La visibilité devient de plus en plus faible. L’eau est chargée de particules, et ma lampe peine à percer cette obscurité dense qui semble absorber toute lumière."
+  },
+  {
+    "scene_id": 3,
+    "continuous_with_previous": true,
+    "description": "Darkness intensifies as the diver sinks deeper, the environment becoming eerily silent, with only faint traces of movement and diminishing bubbles.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slower descent with reduced motion",
+        "Minimal bubble output",
+        "Stillness dominating environment"
+      ],
+      "camera_effects": [
+        "Wide shot emphasizing emptiness",
+        "Very slow zoom out",
+        "Reduced motion stabilization"
+      ],
+      "style": "cinematic isolation minimalistic",
+      "emotion_tone": "curiosity mixed with unease"
+    },
+    "audio_guide": {
+      "background_music": "near silence with faint low hum",
+      "sound_effects": "soft breathing only, distant pressure-like rumble"
+    },
+    "narration": "Plus je descends, plus le silence devient total. Même les bulles semblent disparaître. C’est comme si l’océan lui-même retenait son souffle autour de moi."
+  },
+  {
+    "scene_id": 4,
+    "continuous_with_previous": true,
+    "description": "A faint, undefined silhouette slowly appears in the distance, barely distinguishable from the surrounding darkness as the diver focuses his light.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver abruptly turning head",
+        "Light beam locking onto distant shape",
+        "Subtle movement of shadow"
+      ],
+      "camera_effects": [
+        "Zoom toward distant silhouette",
+        "Light flicker effect for tension",
+        "Slight handheld instability"
+      ],
+      "style": "mysterious cinematic reveal",
+      "emotion_tone": "curiosity turning into tension"
+    },
+    "audio_guide": {
+      "background_music": "rising tension strings very subtle",
+      "sound_effects": "faint heartbeat layered with breathing"
+    },
+    "narration": "Attendez… je crois voir quelque chose au loin. Une forme, difficile à distinguer, mais bien réelle. Je vais m’approcher doucement pour mieux comprendre ce que c’est."
+  },
+  {
+    "scene_id": 5,
+    "continuous_with_previous": true,
+    "description": "A massive shipwreck gradually emerges from the darkness, covered in corrosion, marine life, and thick layers of sediment, stretching far beyond visibility.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Wreck slowly revealed as diver approaches",
+        "Small fish scattering away",
+        "Light traveling across hull surface"
+      ],
+      "camera_effects": [
+        "Wide cinematic reveal shot",
+        "Slow horizontal pan across structure",
+        "Depth fog effect"
+      ],
+      "style": "epic underwater cinematic discovery",
+      "emotion_tone": "surprise and awe"
+    },
+    "audio_guide": {
+      "background_music": "deep orchestral swell with slow rise",
+      "sound_effects": "metal creaks, distant echoes"
+    },
+    "narration": "Oui… c’est une épave. Elle est gigantesque, bien plus grande que ce que j’imaginais. Elle repose ici depuis des années, peut-être des décennies, complètement oubliée."
+  },
+  {
+    "scene_id": 6,
+    "continuous_with_previous": true,
+    "description": "The diver floats near the enormous wreck, its towering structure extending upward into darkness, creating a sense of overwhelming scale.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver hovering motionless",
+        "Light scanning vertical structure",
+        "Debris drifting slowly"
+      ],
+      "camera_effects": [
+        "Low angle shot emphasizing scale",
+        "Slow vertical tilt upward",
+        "Gentle floating motion"
+      ],
+      "style": "cinematic admiration ultra scale",
+      "emotion_tone": "admiration and disbelief"
+    },
+    "audio_guide": {
+      "background_music": "slow awe-inspiring orchestral tones",
+      "sound_effects": "deep ocean hum and distant metallic resonance"
+    },
+    "narration": "Elle est immense… je me sens minuscule à côté. Chaque détail raconte une histoire, mais aussi un danger potentiel. Je dois rester concentré et prudent."
+  },
+  {
+    "scene_id": 7,
+    "continuous_with_previous": true,
+    "description": "The diver finally reaches the ocean floor, disturbing fine sediment that rises slowly into the water, partially obscuring visibility.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Feet touching seabed",
+        "Sediment cloud expanding",
+        "Diver stabilizing posture"
+      ],
+      "camera_effects": [
+        "Ground-level close perspective",
+        "Slow motion sediment particles",
+        "Slight camera shake on impact"
+      ],
+      "style": "realistic grounded underwater",
+      "emotion_tone": "calm control"
+    },
+    "audio_guide": {
+      "background_music": "low ambient stable tone",
+      "sound_effects": "soft sand movement and muffled thump"
+    },
+    "narration": "Je suis au fond maintenant. Le sol est instable, chaque mouvement soulève du sable. Je dois contrôler chacun de mes gestes pour éviter de perdre complètement la visibilité."
+  },
+  {
+    "scene_id": 8,
+    "continuous_with_previous": true,
+    "description": "The diver carefully approaches the entrance of the wreck, a dark opening swallowing the light beam and revealing nothing beyond.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow forward movement toward entrance",
+        "Light probing inside darkness",
+        "Floating debris near doorway"
+      ],
+      "camera_effects": [
+        "Forward tracking shot",
+        "Gradual dark exposure shift",
+        "Slight camera tension shake"
+      ],
+      "style": "tense cinematic exploration",
+      "emotion_tone": "focused tension"
+    },
+    "audio_guide": {
+      "background_music": "low tension build with subtle pulses",
+      "sound_effects": "breathing louder, distant creaks"
+    },
+    "narration": "Je vais entrer. L’intérieur est complètement sombre, et je ne peux rien distinguer au-delà de cette ouverture. Mais c’est là que se trouvent les réponses."
+  },
+  {
+    "scene_id": 9,
+    "continuous_with_previous": true,
+    "description": "Inside the wreck, a corroded metal staircase creaks under pressure, partially broken and covered in rust and debris.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver stepping cautiously",
+        "Stairs shifting slightly",
+        "Rust particles falling"
+      ],
+      "camera_effects": [
+        "Close-up on feet placement",
+        "Micro shake on contact",
+        "Shallow depth focus"
+      ],
+      "style": "fragile tension realism",
+      "emotion_tone": "light tension and caution"
+    },
+    "audio_guide": {
+      "background_music": "tense minimal tones",
+      "sound_effects": "metal creaks and cracking sounds"
+    },
+    "narration": "Ces escaliers semblent fragiles. Chaque pas pourrait les faire céder. Je dois avancer lentement, tester chaque appui avant de continuer plus profondément dans l’épave."
+  },
+  {
+    "scene_id": 10,
+    "continuous_with_previous": true,
+    "description": "The diver pauses inside the wreck, scanning the dark interior as shadows shift subtly in the background.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow head scanning motion",
+        "Light sweeping across walls",
+        "Subtle shadow movement"
+      ],
+      "camera_effects": [
+        "Slow circular pan",
+        "Dark vignette edges",
+        "Focus breathing effect"
+      ],
+      "style": "suspenseful cinematic realism",
+      "emotion_tone": "prudence and alertness"
+    },
+    "audio_guide": {
+      "background_music": "low suspense hum with subtle pulses",
+      "sound_effects": "echoing bubbles and distant metallic echoes"
+    },
+    "narration": "Je dois faire attention. Quelque chose semble étrange ici. Les ombres bougent légèrement, ou peut-être que c’est juste mon imagination… mais je reste sur mes gardes."
+  },
+  {
+    "scene_id": 11,
+    "continuous_with_previous": true,
+    "description": "Inside the wreck, a large room appears filled with scattered objects, all strangely preserved under layers of sediment and darkness.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver scanning room slowly",
+        "Light passing over objects",
+        "Particles drifting in still water"
+      ],
+      "camera_effects": [
+        "Slow wide pan across room",
+        "Soft depth blur",
+        "Floating camera motion"
+      ],
+      "style": "cinematic exploration realism",
+      "emotion_tone": "curiosity and calm"
+    },
+    "audio_guide": {
+      "background_music": "soft ambient textures with subtle mystery tones",
+      "sound_effects": "distant creaks and slow bubble echoes"
+    },
+    "narration": "L’intérieur est étonnamment intact. Les objets sont dispersés, mais rien ne semble totalement détruit. C’est comme si le temps s’était arrêté ici, figé dans l’obscurité."
+  },
+  {
+    "scene_id": 12,
+    "continuous_with_previous": true,
+    "description": "A faint reflection catches the diver’s attention from a small object partially buried under sediment.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Light focusing on reflective object",
+        "Diver leaning closer",
+        "Sediment slightly disturbed"
+      ],
+      "camera_effects": [
+        "Slow zoom-in toward reflection",
+        "Focus shift effect"
+      ],
+      "style": "detailed curiosity focus",
+      "emotion_tone": "curiosity"
+    },
+    "audio_guide": {
+      "background_music": "light intrigue tone",
+      "sound_effects": "soft sand shifting"
+    },
+    "narration": "Regardez ça… quelque chose reflète la lumière. C’est petit, mais parfaitement visible dans cette obscurité. Je vais m’approcher pour voir de quoi il s’agit."
+  },
+  {
+    "scene_id": 13,
+    "continuous_with_previous": true,
+    "description": "A well-preserved object emerges from the sediment, untouched by time.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Sediment gently moving",
+        "Object revealed slowly",
+        "Light highlighting details"
+      ],
+      "camera_effects": [
+        "Close-up reveal",
+        "Slow push-in"
+      ],
+      "style": "mystery realism",
+      "emotion_tone": "surprise"
+    },
+    "audio_guide": {
+      "background_music": "soft reveal swell",
+      "sound_effects": "fine particles drifting"
+    },
+    "narration": "Un objet encore entier… c’est impressionnant. Il n’a presque pas été altéré. Cela veut dire que cet endroit est resté totalement isolé pendant très longtemps."
+  },
+  {
+    "scene_id": 14,
+    "continuous_with_previous": true,
+    "description": "The diver scans the environment, realizing the absence of any disturbance or prior human presence.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow scanning motion",
+        "Light sweeping walls and floor"
+      ],
+      "camera_effects": [
+        "Wide still shot",
+        "Slow camera drift"
+      ],
+      "style": "analytical documentary",
+      "emotion_tone": "analysis"
+    },
+    "audio_guide": {
+      "background_music": "low reflective tones",
+      "sound_effects": "distant metallic echoes"
+    },
+    "narration": "Personne n’est venu ici depuis très longtemps. Aucun signe de passage récent. Tout est intact, comme si cet endroit avait été complètement oublié par le monde."
+  },
+  {
+    "scene_id": 15,
+    "continuous_with_previous": true,
+    "description": "A heavy metal door appears deeper in the wreck, slightly open, leading into complete darkness.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Light focusing on door",
+        "Diver approaching slowly"
+      ],
+      "camera_effects": [
+        "Slow push-in toward door",
+        "Dark exposure increase"
+      ],
+      "style": "mystery tension cinematic",
+      "emotion_tone": "curiosity and tension"
+    },
+    "audio_guide": {
+      "background_music": "building suspense tones",
+      "sound_effects": "low metal resonance"
+    },
+    "narration": "Cette porte… elle est entrouverte. Il y a quelque chose derrière, mais je ne vois rien. L’obscurité est totale. Je dois décider si je continue ou non."
+  },
+  {
+    "scene_id": 16,
+    "continuous_with_previous": true,
+    "description": "The diver slowly extends his hand toward the door, hesitating as tension builds.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Hand extending slowly",
+        "Light shaking slightly"
+      ],
+      "camera_effects": [
+        "Close-up on hand",
+        "Micro camera shake"
+      ],
+      "style": "tension build realism",
+      "emotion_tone": "tension"
+    },
+    "audio_guide": {
+      "background_music": "tight tension strings",
+      "sound_effects": "breathing intensifying"
+    },
+    "narration": "Je vais l’ouvrir… doucement. Je ne sais pas ce que je vais trouver derrière. Mais quelque chose me dit que ce n’est pas un endroit ordinaire."
+  },
+  {
+    "scene_id": 17,
+    "continuous_with_previous": true,
+    "description": "The door opens slowly, revealing a pitch-black corridor swallowing the diver’s light.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Door opening slowly",
+        "Darkness expanding"
+      ],
+      "camera_effects": [
+        "Light fade into darkness",
+        "Slow forward push"
+      ],
+      "style": "dark cinematic mystery",
+      "emotion_tone": "calm unease"
+    },
+    "audio_guide": {
+      "background_music": "low dark drone",
+      "sound_effects": "deep echoing creak"
+    },
+    "narration": "C’est complètement noir… ma lumière disparaît presque immédiatement. Ce couloir semble absorber toute luminosité. Je n’aime pas vraiment cette sensation."
+  },
+  {
+    "scene_id": 18,
+    "continuous_with_previous": true,
+    "description": "Inside the corridor, debris floats in complete stillness, creating an unnatural environment.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Floating debris suspended",
+        "Diver moving slowly"
+      ],
+      "camera_effects": [
+        "Slow drift camera",
+        "Narrow field of view"
+      ],
+      "style": "underwater stillness surreal",
+      "emotion_tone": "observation"
+    },
+    "audio_guide": {
+      "background_music": "ambient still tone",
+      "sound_effects": "almost silent environment"
+    },
+    "narration": "Des objets flottent partout… mais il n’y a aucun mouvement naturel. C’est étrange. Même l’eau semble figée ici, comme si quelque chose bloquait tout."
+  },
+  {
+    "scene_id": 19,
+    "continuous_with_previous": true,
+    "description": "The diver rotates slowly, observing the environment with fascination and caution.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow body rotation",
+        "Light scanning surroundings"
+      ],
+      "camera_effects": [
+        "360-degree pan",
+        "Slow rotation effect"
+      ],
+      "style": "cinematic wonder",
+      "emotion_tone": "admiration"
+    },
+    "audio_guide": {
+      "background_music": "soft awe tones",
+      "sound_effects": "breathing echo"
+    },
+    "narration": "C’est fascinant… mais aussi inquiétant. Tout est trop calme, trop parfait. J’ai l’impression d’être observé, même si je ne vois absolument rien."
+  },
+  {
+    "scene_id": 20,
+    "continuous_with_previous": true,
+    "description": "Cracks form in the ceiling above, with particles slowly falling, hinting at structural instability.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Dust falling slowly",
+        "Ceiling cracking slightly"
+      ],
+      "camera_effects": [
+        "Tilt upward shot",
+        "Slow zoom on cracks"
+      ],
+      "style": "danger tension cinematic",
+      "emotion_tone": "prudence"
+    },
+    "audio_guide": {
+      "background_music": "low warning tones",
+      "sound_effects": "subtle cracking"
+    },
+    "narration": "Le plafond est instable… je vois des fissures apparaître. Si ça s’effondre, je pourrais rester piégé ici. Je dois avancer avec encore plus de prudence."
+  },
+
+  {
+    "scene_id": 21,
+    "continuous_with_previous": true,
+    "description": "The diver proceeds deeper into the corridor, the darkness growing thicker.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": ["slow forward movement"],
+      "camera_effects": ["tight tracking shot"],
+      "style": "deep exploration tension",
+      "emotion_tone": "calm focus"
+    },
+    "audio_guide": {
+      "background_music": "low continuous tension"
+    },
+    "narration": "Je continue d’avancer. Chaque mètre devient plus sombre que le précédent. Je dois rester concentré, même si l’environnement devient de plus en plus oppressant."
+  },
+
+  {
+    "scene_id": 22,
+    "continuous_with_previous": true,
+    "description": "The diver’s light flickers slightly, creating momentary darkness.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": ["light flickering"],
+      "camera_effects": ["quick exposure drop"],
+      "style": "sudden tension",
+      "emotion_tone": "doubt"
+    },
+    "audio_guide": {
+      "background_music": "sharp tension pulse",
+      "sound_effects": "electric flicker"
+    },
+    "narration": "Ma lampe vacille… ce n’est pas bon. Si elle s’éteint complètement, je serai plongé dans une obscurité totale. Je dois vérifier mon équipement rapidement."
+  },
+
+  {
+    "scene_id": 23,
+    "continuous_with_previous": true,
+    "description": "The diver suddenly turns around to check behind him, sensing something unusual.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": ["quick turn"],
+      "camera_effects": ["fast whip pan"],
+      "style": "alert tension",
+      "emotion_tone": "tension"
+    },
+    "audio_guide": {
+      "background_music": "sharp sting",
+      "sound_effects": "sudden movement water shift"
+    },
+    "narration": "Je vérifie derrière moi… j’ai eu une sensation étrange, comme si quelque chose avait bougé. Mais je ne vois rien. Pourtant, je suis sûr de ne pas être seul."
+  },
+
+  {
+    "scene_id": 24,
+    "continuous_with_previous": true,
+    "description": "A large chest appears in the corner, partially buried in sediment.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": ["light revealing chest"],
+      "camera_effects": ["slow zoom"],
+      "style": "discovery cinematic",
+      "emotion_tone": "curiosity"
+    },
+    "audio_guide": {
+      "background_music": "mystery tone"
+    },
+    "narration": "Un coffre… il est là, presque caché sous le sable. C’est étrange qu’il soit encore intact. Peut-être qu’il contient quelque chose d’important."
+  },
+
+  {
+    "scene_id": 25,
+    "continuous_with_previous": true,
+    "description": "The chest appears untouched, with no visible damage or corrosion.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": ["light scanning chest"],
+      "camera_effects": ["close-up detail"],
+      "style": "mystery realism",
+      "emotion_tone": "interest"
+    },
+    "audio_guide": {
+      "background_music": "soft tension"
+    },
+    "narration": "Il est intact… aucune trace de détérioration. C’est impossible après tout ce temps sous l’eau. Quelque chose ne correspond pas ici."
+  },
+  {
+    "scene_id": 41,
+    "continuous_with_previous": true,
+    "description": "The diver backs slowly through a narrow corridor as a faint metallic creak echoes from deeper within the wreck.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver stepping backward carefully",
+        "Light shaking slightly",
+        "Dust particles floating in disturbed water"
+      ],
+      "camera_effects": [
+        "Handheld subtle shake",
+        "Slow backward tracking shot"
+      ],
+      "style": "cinematic suspense",
+      "emotion_tone": "uneasy tension"
+    },
+    "audio_guide": {
+      "background_music": "low tension drone",
+      "sound_effects": "metal creak, breathing"
+    },
+    "narration": "Something shifts in the distance. A slow metallic creak echoes through the corridor. I stop breathing for a second… then slowly begin stepping back."
+  },
+  {
+    "scene_id": 42,
+    "continuous_with_previous": true,
+    "description": "A distant shadow flickers across a broken doorway ahead, barely visible in the beam of the diver’s light.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Shadow moving quickly across frame",
+        "Light beam adjusting",
+        "Diver freezing in place"
+      ],
+      "camera_effects": [
+        "Quick pan toward doorway",
+        "Zoom-in on darkness"
+      ],
+      "style": "horror suspense",
+      "emotion_tone": "fear rising"
+    },
+    "audio_guide": {
+      "background_music": "sharp tension spike",
+      "sound_effects": "heartbeat, faint water movement"
+    },
+    "narration": "Wait… something just moved. I swear I saw a shadow pass that doorway. My heart starts racing. I hold my light steady, trying to see again."
+  },
+  {
+    "scene_id": 43,
+    "continuous_with_previous": true,
+    "description": "The diver slowly approaches the doorway, light shaking slightly as visibility fades into darkness beyond.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Slow cautious forward movement",
+        "Light beam scanning left and right",
+        "Particles thickening in water"
+      ],
+      "camera_effects": [
+        "Slow push-in",
+        "Tight framing on doorway"
+      ],
+      "style": "cinematic dread",
+      "emotion_tone": "controlled fear"
+    },
+    "audio_guide": {
+      "background_music": "low pulsing bass",
+      "sound_effects": "breathing louder"
+    },
+    "narration": "I shouldn’t go closer… but I do. Step by step, I approach the doorway. The light barely reaches inside. It feels like something is waiting."
+  },
+  {
+    "scene_id": 44,
+    "continuous_with_previous": true,
+    "description": "Inside the room, nothing appears at first glance—only broken furniture and drifting debris.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Light sweeping across room",
+        "Debris floating slowly",
+        "Diver pausing at entrance"
+      ],
+      "camera_effects": [
+        "Wide interior reveal",
+        "Slow pan across objects"
+      ],
+      "style": "eerie calm",
+      "emotion_tone": "false relief"
+    },
+    "audio_guide": {
+      "background_music": "soft ambient",
+      "sound_effects": "water creaks"
+    },
+    "narration": "There’s… nothing. Just broken chairs, scattered debris, silence. Maybe I imagined it. Maybe it’s just the wreck settling around me."
+  },
+  {
+    "scene_id": 45,
+    "continuous_with_previous": true,
+    "description": "A sudden movement behind the diver disturbs floating particles, unnoticed at first.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Particles shifting suddenly",
+        "Faint silhouette behind diver",
+        "Diver unaware"
+      ],
+      "camera_effects": [
+        "Over-the-shoulder framing",
+        "Focus shift behind diver"
+      ],
+      "style": "hidden threat",
+      "emotion_tone": "impending danger"
+    },
+    "audio_guide": {
+      "background_music": "rising tension",
+      "sound_effects": "low rumble"
+    },
+    "narration": "But something changes behind me. The water shifts… slowly. I don’t notice it yet. I’m still focused ahead, completely unaware."
+  },
+
+  {
+    "scene_id": 46,
+    "continuous_with_previous": true,
+    "description": "The diver suddenly turns as the motion behind becomes more obvious, light snapping around quickly.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Quick turn movement",
+        "Light beam swinging fast",
+        "Particles scattering"
+      ],
+      "camera_effects": [
+        "Whip pan",
+        "Fast focus adjustment"
+      ],
+      "style": "shock moment",
+      "emotion_tone": "panic spike"
+    },
+    "audio_guide": {
+      "background_music": "sharp hit",
+      "sound_effects": "sudden movement splash"
+    },
+    "narration": "Wait—what was that?! I spin around instantly, the light cutting through the darkness. Something definitely moved behind me this time."
+  },
+  {
+    "scene_id": 47,
+    "continuous_with_previous": true,
+    "description": "The corridor behind is empty, but the silence now feels heavier and more oppressive.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Still frame tension",
+        "Light trembling slightly",
+        "Diver frozen"
+      ],
+      "camera_effects": [
+        "Slow zoom-in",
+        "Dark vignette"
+      ],
+      "style": "psychological tension",
+      "emotion_tone": "fear"
+    },
+    "audio_guide": {
+      "background_music": "low sustained tone",
+      "sound_effects": "heartbeat louder"
+    },
+    "narration": "Nothing. There’s nothing there. But it doesn’t feel empty anymore. The silence… it’s heavier. Like something is watching me."
+  },
+
+  {
+    "scene_id": 48,
+    "continuous_with_previous": true,
+    "description": "The diver begins moving faster, leaving the room and heading back toward the main corridor.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Faster swimming motion",
+        "Light jittering",
+        "Particles trailing"
+      ],
+      "camera_effects": [
+        "Tracking from front",
+        "Slight motion blur"
+      ],
+      "style": "escape tension",
+      "emotion_tone": "urgency"
+    },
+    "audio_guide": {
+      "background_music": "increasing tempo",
+      "sound_effects": "rapid breathing"
+    },
+    "narration": "I’m leaving. This doesn’t feel right anymore. I move faster now, trying to retrace my path. I just need to get out."
+  },
+  {
+    "scene_id": 49,
+    "continuous_with_previous": true,
+    "description": "The path seems unfamiliar now, corridors appearing different and more confusing.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Looking around rapidly",
+        "Hesitation movements",
+        "Turning corners"
+      ],
+      "camera_effects": [
+        "Quick cuts",
+        "Confused camera angles"
+      ],
+      "style": "disorientation",
+      "emotion_tone": "panic building"
+    },
+    "audio_guide": {
+      "background_music": "chaotic pulses",
+      "sound_effects": "echoing movement"
+    },
+    "narration": "Wait… this isn’t the way I came. The corridors look different. I turn again, trying to remember. Something is wrong."
+  },
+
+  {
+    "scene_id": 50,
+    "continuous_with_previous": true,
+    "description": "A distant echoing thud reverberates through the wreck, shaking loose debris.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Debris falling slightly",
+        "Diver flinching",
+        "Water vibration"
+      ],
+      "camera_effects": [
+        "Shock camera shake",
+        "Wide shot"
+      ],
+      "style": "danger escalation",
+      "emotion_tone": "alarm"
+    },
+    "audio_guide": {
+      "background_music": "impact hit",
+      "sound_effects": "deep thud"
+    },
+    "narration": "A loud thud echoes through the ship. The walls shake slightly. Dust rises everywhere. I freeze… that didn’t sound natural."
+  },
+  {
+    "scene_id": 60,
+    "continuous_with_previous": true,
+    "description": "The diver reaches a partially collapsed corridor blocking the original path out.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Stopping abruptly",
+        "Looking at blockage",
+        "Turning head quickly"
+      ],
+      "camera_effects": [
+        "Reveal pan",
+        "Zoom into debris"
+      ],
+      "style": "trap realization",
+      "emotion_tone": "fear peak"
+    },
+    "audio_guide": {
+      "background_music": "heavy tension",
+      "sound_effects": "falling debris"
+    },
+    "narration": "No… no no no. The path is blocked. It’s completely collapsed. My exit… it’s gone. I need another way out."
+  },
+
+  {
+    "scene_id": 70,
+    "continuous_with_previous": true,
+    "description": "The diver swims rapidly through a tight passage, scraping walls in desperation.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Fast swimming",
+        "Scraping contact with walls",
+        "Particles exploding around"
+      ],
+      "camera_effects": [
+        "Fast tracking",
+        "Motion blur"
+      ],
+      "style": "escape panic",
+      "emotion_tone": "desperation"
+    },
+    "audio_guide": {
+      "background_music": "fast intense rhythm",
+      "sound_effects": "heavy breathing"
+    },
+    "narration": "I push forward as fast as I can. The walls scrape against me. I don’t care anymore. I just need to get out of this place."
+  },
+
+  {
+    "scene_id": 80,
+    "continuous_with_previous": true,
+    "description": "A faint glow ahead suggests an opening, offering a possible escape route.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Swimming toward light",
+        "Speed increasing",
+        "Body leaning forward"
+      ],
+      "camera_effects": [
+        "Tunnel vision zoom",
+        "Light bloom effect"
+      ],
+      "style": "hope under pressure",
+      "emotion_tone": "desperate hope"
+    },
+    "audio_guide": {
+      "background_music": "rising hopeful swell",
+      "sound_effects": "heartbeat fast"
+    },
+    "narration": "Light… I see light ahead. That has to be an exit. I push harder, ignoring everything else. This is my way out."
+  },  {
+    "scene_id": 81,
+    "continuous_with_previous": true,
+    "description": "The diver bursts through a narrow exit in the wreck, emerging into the open dark ocean with particles drifting in all directions.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver pushing through opening",
+        "Sudden expansion into open space",
+        "Particles dispersing rapidly"
+      ],
+      "camera_effects": [
+        "Fast forward motion",
+        "Wide reveal shot"
+      ],
+      "style": "cinematic release",
+      "emotion_tone": "relief mixed with tension"
+    },
+    "audio_guide": {
+      "background_music": "release swell",
+      "sound_effects": "rush of water, heavy breathing"
+    },
+    "narration": "I push through the gap and suddenly I’m out. Open water again. I take a breath… but something still feels wrong."
+  },
+
+  {
+    "scene_id": 82,
+    "continuous_with_previous": true,
+    "description": "The wreck looms behind the diver in darkness, now appearing even larger and more ominous.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver slowly turning back",
+        "Wreck silhouette growing in frame",
+        "Light scanning hull"
+      ],
+      "camera_effects": [
+        "Slow zoom out",
+        "Low angle perspective"
+      ],
+      "style": "ominous scale",
+      "emotion_tone": "unease"
+    },
+    "audio_guide": {
+      "background_music": "low ominous drone",
+      "sound_effects": "distant creaking"
+    },
+    "narration": "I turn back toward the wreck. From out here… it looks even bigger. Like it’s watching me leave."
+  },
+
+  {
+    "scene_id": 83,
+    "continuous_with_previous": true,
+    "description": "A faint flicker of movement appears near the wreck’s hull, barely visible in the darkness.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Subtle shadow movement",
+        "Light beam adjusting",
+        "Diver freezing mid-water"
+      ],
+      "camera_effects": [
+        "Zoom into darkness",
+        "Focus shift"
+      ],
+      "style": "mystery suspense",
+      "emotion_tone": "fear returning"
+    },
+    "audio_guide": {
+      "background_music": "tension rising again",
+      "sound_effects": "heartbeat"
+    },
+    "narration": "Wait… there it is again. A movement near the hull. I hold my light steady, trying to make sense of it."
+  },
+
+  {
+    "scene_id": 84,
+    "continuous_with_previous": true,
+    "description": "The shape disappears instantly as the light reaches it, leaving only empty darkness.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Shadow vanishing",
+        "Light sweeping area",
+        "Diver scanning repeatedly"
+      ],
+      "camera_effects": [
+        "Quick pan",
+        "Abrupt stillness"
+      ],
+      "style": "psychological tension",
+      "emotion_tone": "uncertainty"
+    },
+    "audio_guide": {
+      "background_music": "sudden drop to silence",
+      "sound_effects": "breathing"
+    },
+    "narration": "It’s gone. Just like before. Nothing there. But I know I saw it. I know something is still down there."
+  },
+
+  {
+    "scene_id": 85,
+    "continuous_with_previous": true,
+    "description": "The diver turns upward, beginning ascent toward faint light from the surface far above.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Looking up",
+        "Swimming upward slowly",
+        "Bubbles rising past"
+      ],
+      "camera_effects": [
+        "Upward tracking shot",
+        "Light gradient effect"
+      ],
+      "style": "escape progression",
+      "emotion_tone": "focused urgency"
+    },
+    "audio_guide": {
+      "background_music": "slow hopeful build",
+      "sound_effects": "bubbles, breathing"
+    },
+    "narration": "I don’t wait anymore. I look up and start ascending. Slowly at first… then faster. I just need to reach the surface."
+  },
+
+  {
+    "scene_id": 86,
+    "continuous_with_previous": true,
+    "description": "As the diver ascends, the darkness below begins to blur into a vast empty abyss.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Continuous upward movement",
+        "Darkness fading below",
+        "Light increasing above"
+      ],
+      "camera_effects": [
+        "Wide vertical shot",
+        "Depth fade effect"
+      ],
+      "style": "contrast atmosphere",
+      "emotion_tone": "relief with lingering fear"
+    },
+    "audio_guide": {
+      "background_music": "ambient rise",
+      "sound_effects": "calmer breathing"
+    },
+    "narration": "The deeper darkness fades beneath me. The wreck disappears slowly. But I still feel like something is following."
+  },
+
+  {
+    "scene_id": 87,
+    "continuous_with_previous": true,
+    "description": "A faint echo rises from below, distorted and unnatural, causing the diver to hesitate mid-ascent.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver pausing",
+        "Head turning downward",
+        "Bubbles slowing"
+      ],
+      "camera_effects": [
+        "Slow rotation downward",
+        "Zoom into darkness"
+      ],
+      "style": "supernatural tension",
+      "emotion_tone": "fear returns"
+    },
+    "audio_guide": {
+      "background_music": "low eerie tone",
+      "sound_effects": "distorted echo"
+    },
+    "narration": "What… was that sound? It came from below. I stop for a second, turning slowly. That didn’t sound like the wreck."
+  },
+
+  {
+    "scene_id": 88,
+    "continuous_with_previous": true,
+    "description": "The abyss below appears completely empty, yet unsettlingly vast and alive with subtle motion.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Dark expanse shifting subtly",
+        "Particles drifting upward",
+        "Diver hovering"
+      ],
+      "camera_effects": [
+        "Deep zoom into darkness",
+        "Slow fade edges"
+      ],
+      "style": "cosmic horror",
+      "emotion_tone": "awe and fear"
+    },
+    "audio_guide": {
+      "background_music": "deep ambient hum",
+      "sound_effects": "low resonance"
+    },
+    "narration": "There’s nothing there… and yet it doesn’t feel empty. The darkness feels… alive somehow. Watching. Waiting."
+  },
+
+  {
+    "scene_id": 89,
+    "continuous_with_previous": true,
+    "description": "A massive shadow shifts far below, barely distinguishable from the darkness itself.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Huge slow movement",
+        "Light failing to reach",
+        "Diver freezing completely"
+      ],
+      "camera_effects": [
+        "Extreme zoom",
+        "Slow reveal silhouette"
+      ],
+      "style": "cosmic dread",
+      "emotion_tone": "shock"
+    },
+    "audio_guide": {
+      "background_music": "heavy drop",
+      "sound_effects": "deep rumble"
+    },
+    "narration": "No… that’s not nothing. Something huge is moving down there. Way too big to be anything I’ve ever seen."
+  },
+
+  {
+    "scene_id": 90,
+    "continuous_with_previous": true,
+    "description": "The shadow slowly turns, its scale becoming more apparent as it shifts beneath the diver.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Massive rotation movement",
+        "Water displacement",
+        "Diver drifting slightly"
+      ],
+      "camera_effects": [
+        "Wide scale shot",
+        "Slow pan"
+      ],
+      "style": "epic horror",
+      "emotion_tone": "overwhelming fear"
+    },
+    "audio_guide": {
+      "background_music": "deep bass rumble",
+      "sound_effects": "low pressure sound"
+    },
+    "narration": "It’s turning… slowly. I can’t even see its full shape. It’s too big. Way too big. I need to leave now."
+  },
+
+  {
+    "scene_id": 100,
+    "continuous_with_previous": true,
+    "description": "The diver accelerates upward rapidly, abandoning all caution in a desperate escape.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Fast upward swimming",
+        "Rapid bubbles",
+        "Body leaning forward"
+      ],
+      "camera_effects": [
+        "Fast vertical tracking",
+        "Motion blur"
+      ],
+      "style": "escape climax",
+      "emotion_tone": "panic"
+    },
+    "audio_guide": {
+      "background_music": "intense fast rhythm",
+      "sound_effects": "heavy breathing"
+    },
+    "narration": "I’m not staying to find out what that is. I swim as fast as I can toward the surface, not looking back again."
+  },
+
+  {
+    "scene_id": 110,
+    "continuous_with_previous": true,
+    "description": "The surface light grows brighter, almost blinding, as the diver nears escape.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Reaching upward",
+        "Light intensifying",
+        "Bubbles rushing"
+      ],
+      "camera_effects": [
+        "Light bloom",
+        "POV ascent"
+      ],
+      "style": "hope climax",
+      "emotion_tone": "relief"
+    },
+    "audio_guide": {
+      "background_music": "bright crescendo",
+      "sound_effects": "water rush"
+    },
+    "narration": "The surface is right there. I can see the light clearly now. Just a little more. I’m almost out."
+  },
+
+  {
+    "scene_id": 120,
+    "continuous_with_previous": true,
+    "description": "As the diver reaches the surface, the camera slowly tilts downward one last time, revealing the immense shadow rising silently from the abyss below.",
+    "reference_image": "attached",
+    "animation_instructions": {
+      "main_actions": [
+        "Diver breaking surface",
+        "Camera tilting down",
+        "Massive shadow rising slowly"
+      ],
+      "camera_effects": [
+        "Dramatic tilt",
+        "Fade into darkness"
+      ],
+      "style": "final twist horror",
+      "emotion_tone": "ominous unresolved"
+    },
+    "audio_guide": {
+      "background_music": "slow dark fade",
+      "sound_effects": "deep rumble"
+    },
+    "narration": "I make it to the surface… but something tells me it’s not over. Because far below… it’s still rising."
+  }
+
 ]

@@ -18,6 +18,7 @@ def build_prompt(
     clip: ClipPlan,
     previous_clip_summary: str = "",
     has_reference_frame: bool = False,
+    include_narration: bool = False,
 ) -> str:
     """
     Build a Grok /imagine prompt for this clip.
@@ -28,6 +29,8 @@ def build_prompt(
         clip: The ClipPlan for this specific clip.
         previous_clip_summary: Summary text from the previous clip.
         has_reference_frame: Whether reference frame images are attached.
+        include_narration: Whether to include narration text so Grok
+            generates the video with spoken narration built-in.
 
     Returns:
         A prompt string ready for Grok's /imagine input.
@@ -62,6 +65,12 @@ def build_prompt(
     # ── Previous context ──
     if previous_clip_summary and has_reference_frame:
         parts.append(f"Previous scene: {previous_clip_summary}")
+
+    # ── Narration (spoken dialogue for Grok to include in video) ──
+    if include_narration and scene.narration:
+        narration = scene.narration.strip()
+        if narration:
+            parts.append(f'Narration (voice-over spoken in the video): "{narration}"')
 
     result = " ".join(parts)
 

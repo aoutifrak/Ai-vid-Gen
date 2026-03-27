@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus/browser_decorator.py", line 199, in run_task
+    result = func(driver, data)
+  File "/home/aoutifra/Desktop/yt/debug_scrape.py", line 74, in debug_signup
+    email_result = driver.run_js("""
+        const el = document.querySelector('input[type="email"]');
+    ...<6 lines>...
+        return 'ok:' + el.value;
+    """, email)
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/driver.py", line 746, in run_js
+    return self._tab.evaluate(script,args=args,await_promise=True)
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/core/tab.py", line 1024, in evaluate
+    handle_exception(core, errors.exception)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/aoutifra/Desktop/env/lib/python3.13/site-packages/botasaurus_driver/exceptions.py", line 179, in handle_exception
+    raise ReferenceError(core)
+botasaurus_driver.exceptions.ReferenceError: ReferenceError in the following code:
+
+const args = JSON.parse('"testdiag_nosend@sharebot.net"'); 
+        const el = document.querySelector('input[type="email"]');
+        if (!el) return 'not_found';
+        el.focus();
+        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        nativeSetter.call(el, arguments[0]);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return 'ok:' + el.value;
+    
+Please review the code and run again.

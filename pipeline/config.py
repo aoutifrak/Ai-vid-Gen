@@ -50,6 +50,14 @@ def get_config() -> dict:
         "generation_timeout": 300,
         "max_retries": 3,
         "resume_enabled": True,
+        "video_generator": "arena",
+        "arena_url": "https://arena.ai",
+        "arena_cdp_port": 9224,
+        "arena_trim_seconds": 8,
+        "arena_auto_create_accounts": True,
+        "arena_account_cooldown": 86400,
+        "arena_profile": "arena_default",
+        "arena_recaptcha_provider": "auto",
     }
     if _CONFIG_FILE.exists():
         with open(_CONFIG_FILE, "r") as f:

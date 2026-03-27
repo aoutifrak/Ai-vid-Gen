@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pipeline Command Deck</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/web/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <div class="hero-text">
+          <p class="kicker">Video Pipeline</p>
+          <h1>Command Deck</h1>
+        </div>
+        <div class="status-pill" id="runBadge">Checking...</div>
+      </header>
+
+      <!-- ── Stats Row ────────────────────────────── -->
+      <section class="stats-grid">
+        <article class="panel stat">
+          <span class="stat-label">Progress</span>
+          <div class="big" id="progressText">0%</div>
+          <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+          <p class="stat-sub" id="clipCount">0 / 0 clips</p>
+        </article>
+        <article class="panel stat">
+          <span class="stat-label">Current Clip</span>
+          <div class="mono clip-id" id="currentClip">-</div>
+          <p class="stat-sub" id="sceneInfo">Scene: -</p>
+        </article>
+        <article class="panel stat">
+          <span class="stat-label">Uptime</span>
+          <div class="big mono" id="uptime">00:00:00</div>
+          <p class="stat-sub" id="lastError">No errors</p>
+        </article>
+      </section>
+
+      <!-- ── Run Controls ─────────────────────────── -->
+      <section class="panel controls">
+        <h2>Run Controls</h2>
+        <div class="control-row">
+          <label class="field">
+            <span class="field-label">Prompt file</span>
+            <input id="promptPath" type="text" value="prompt.json" />
+          </label>
+
+          <label class="field">
+            <span class="field-label">Video generator</span>
+            <select id="generatorSelect">
+              <option value="botasaurus" selected>Botasaurus</option>
+            </select>
+          </label>
+        </div>
+        <div class="toggles-row">
+          <label class="toggle">
+            <input id="fresh" type="checkbox" />
+            <span>Fresh run</span>
+          </label>
+
+          <label class="toggle">
+            <input id="mergeClips" type="checkbox" checked />
+            <span>Merge clips</span>
+          </label>
+        </div>
+        <div class="ref-section">
+          <span class="field-label">Reference image (1st scene)</span>
+          <div class="ref-img-row">
+            <input id="refImageInput" type="file" accept=".jpg,.jpeg,.png,.webp" />
+            <button id="uploadRefImgBtn" class="btn btn-sm" type="button">Upload</button>
+            <button id="removeRefImgBtn" class="btn btn-sm btn-danger" type="button">Remove</button>
+          </div>
+          <div id="refImgStatus" class="ref-img-status"></div>
+        </div>
+        <div class="button-row">
+          <button id="startBtn" class="btn btn-primary">&#9654; Start Pipeline</button>
+          <button id="stopBtn" class="btn btn-danger">&#9632; Stop</button>
+          <button id="refreshBtn" class="btn">&#8635; Refresh</button>
+        </div>
+      </section>
+
+      <!-- ── Prompt JSON ──────────────────────────── -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Prompt JSON</h2>
+          <button id="savePromptBtn" class="btn btn-sm">Save</button>
+        </div>
+        <textarea id="promptEditor" spellcheck="false"></textarea>
+      </section>
+
+      <!-- ── Regenerate ───────────────────────────── -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Regenerate Clip</h2>
+          <span class="hint">Re-merges after regeneration</span>
+        </div>
+        <div class="regen-row">
+          <label class="field field-inline">
+            <span class="field-label">Scene ID</span>
+            <input id="regenSceneId" type="number" min="1" value="1" />
+          </label>
+          <button id="loadSceneBtn" class="btn btn-sm">Load</button>
+          <button id="regenBtn" class="btn btn-sm btn-primary">Regenerate</button>
+        </div>
+        <textarea id="sceneEditor" spellcheck="false" placeholder="Scene JSON will appear here..."></textarea>
+      </section>
+
+      <!-- ── Logs ─────────────────────────────────── -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Logs</h2>
+          <div class="inline-controls">
+            <select id="logSource">
+              <option value="pipeline">pipeline.log</option>
+              <option value="runner">Live runner</option>
+            </select>
+            <button id="copyLogsBtn" class="btn btn-sm">Copy</button>
+          </div>
+        </div>
+        <pre id="logs"></pre>
+      </section>
+
+      <!-- ── Outputs ──────────────────────────────── -->
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Outputs</h2>
+          <button id="reloadFilesBtn" class="btn btn-sm">Reload</button>
+        </div>
+        <div id="files"></div>
+      </section>
+    </main>
+
+    <script src="/web/app.js"></script>
+  </body>
+</html>

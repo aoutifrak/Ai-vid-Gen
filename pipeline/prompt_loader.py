@@ -106,6 +106,8 @@ def load_prompt(path: str | Path) -> Prompt:
 
     scenes: List[Scene] = []
     for s in scenes_data:
+        if not isinstance(s, dict):
+            continue
         scene = Scene(
             scene_id=s.get("scene_id", len(scenes) + 1),
             description=s.get("description", ""),

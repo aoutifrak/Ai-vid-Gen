@@ -5,7 +5,10 @@ python-dotenv
 # Browser automation (Chrome + Playwright)
 playwright
 
-Generating
+# Web API and dashboard
+fastapi
+uvicorn[standard]
+
 # Video processing
 ffmpeg-python
 opencv-python
@@ -28,4 +31,13 @@ requests
 
 # Free reCAPTCHA audio solver support
 SpeechRecognition
+
+# Docker SDK for Gluetun VPN container management
+docker
+
+# Optional: Botasaurus browser adapter for anti-bot/reCAPTCHA flows
+botasaurus
+
+# HTTP client with Cloudflare bypass (required for Arena headless API)
+curl_cffi>=0.7.0
 
