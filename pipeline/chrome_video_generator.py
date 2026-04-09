@@ -571,6 +571,9 @@ class ChromeVideoGenerator:
 
                 self._select_video_mode(page)
 
+                # Dismiss any popups before interacting with the prompt input
+                self._dismiss_popups(page)
+
                 if valid_frames:
                     self._upload_reference_frames(page, valid_frames)
 
@@ -648,6 +651,101 @@ class ChromeVideoGenerator:
             return True
         inp = page.query_selector('[contenteditable="true"].tiptap, .ProseMirror[contenteditable]')
         return inp is None
+
+    # ── Video mode selection ─────────────────────────────────────────
+
+    def _dismiss_popups(self, page):
+        """Dismiss any modal dialogs, overlays, or popups on the /imagine page."""
+        logger.info("Dismissing any popups...")
+        try:
+            # 1. Handle modal dialogs and overlays
+            for modal_sel in [
+                'div[role="dialog"]',
+                'div[role="alertdialog"]',
+                '[data-radix-dialog-content]',
+                'div[data-state="open"].fixed.inset-0',
+                '.modal',
+                '[class*="Modal"]',
+            ]:
+                try:
+                    modals = page.query_selector_all(modal_sel)
+                    for modal in modals:
+                        if modal.is_visible():
+                            # Try clicking dismiss buttons inside the modal
+                            for btn_text in ['Close', 'OK', 'Got it', 'Dismiss', 'Maybe later', 'No thanks', 'Skip', 'Continue', 'Accept']:
+                                try:
+                                    btn = modal.query_selector(f'button:has-text("{btn_text}")')
+                                    if btn and btn.is_visible():
+                                        btn.click()
+                                        time.sleep(1)
+                                        logger.info("Dismissed modal via '%s' button", btn_text)
+                                        return
+                                except Exception:
+                                    pass
+                            # Try aria-label based buttons
+                            for aria_label in ['Close', 'Dismiss', 'Close dialog']:
+                                try:
+                                    btn = modal.query_selector(f'button[aria-label="{aria_label}"]')
+                                    if btn and btn.is_visible():
+                                        btn.click()
+                                        time.sleep(1)
+                                        logger.info("Dismissed modal via aria-label '%s'", aria_label)
+                                        return
+                                except Exception:
+                                    pass
+                except Exception:
+                    pass
+
+            # 2. Generic dismiss buttons
+            dismiss_sels = [
+                'button[aria-label="Close"]',
+                'button[aria-label="Dismiss"]',
+                'button[aria-label="Close dialog"]',
+                '[data-testid="close-button"]',
+                'button:has-text("Maybe later")',
+                'button:has-text("No thanks")',
+                'button:has-text("Dismiss")',
+                'button:has-text("Got it")',
+                'button:has-text("OK")',
+                'button:has-text("Skip")',
+            ]
+            for sel in dismiss_sels:
+                try:
+                    btns = page.query_selector_all(sel)
+                    for btn in btns:
+                        if btn.is_visible():
+                            btn.click()
+                            time.sleep(0.5)
+                            logger.info("Dismissed popup via: %s", sel)
+                except Exception:
+                    pass
+
+            # 3. Remove overlay backdrops
+            try:
+                page.evaluate("""() => {
+                    const overlays = document.querySelectorAll(
+                        '[class*="overlay"], [class*="backdrop"], [class*="Overlay"], [class*="Backdrop"]'
+                    );
+                    overlays.forEach(el => {
+                        const style = window.getComputedStyle(el);
+                        if (style.position === 'fixed' && style.zIndex > 100) {
+                            el.remove();
+                        }
+                    });
+                }""")
+            except Exception:
+                pass
+
+            # 4. Press Escape as fallback
+            try:
+                page.keyboard.press("Escape")
+                time.sleep(0.5)
+                logger.info("Pressed Escape to dismiss any popups")
+            except Exception:
+                pass
+
+        except Exception as e:
+            logger.warning("Error dismissing popups: %s", e)
 
     # ── Video mode selection ─────────────────────────────────────────
 
