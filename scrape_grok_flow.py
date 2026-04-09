@@ -323,7 +323,7 @@ def main():
         btn.click()
         time.sleep(2)
         dump_page_elements(page, "After clicking model select")
-        page.keyboard.press("Escape")
+        # Note: Removed Escape key press - no longer needed, can interfere with prompt insertion
         time.sleep(1)
 
     # Type a simple test prompt (DO NOT submit yet)

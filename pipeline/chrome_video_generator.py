@@ -694,32 +694,6 @@ class ChromeVideoGenerator:
                 time.sleep(1)
                 return
 
-            # ── Strategy 3: Model select dropdown (legacy/fallback) ──
-            btn = page.query_selector('button[aria-label="Model select"]')
-            if btn and btn.is_visible():
-                text = (btn.inner_text() or "").strip().lower()
-                if "video" in text:
-                    logger.info("Already in Video mode (dropdown)")
-                    return
-                btn.click()
-                time.sleep(1.5)
-                for sel in [
-                    '[data-radix-collection-item]:has-text("Video")',
-                    '[role="menuitem"]:has-text("Video")',
-                    '[role="option"]:has-text("Video")',
-                ]:
-                    try:
-                        opt = page.query_selector(sel)
-                        if opt and opt.is_visible():
-                            opt.click()
-                            time.sleep(1)
-                            logger.info("Selected Video mode via dropdown")
-                            return
-                    except Exception:
-                        continue
-                page.keyboard.press("Escape")
-                time.sleep(0.5)
-
             logger.warning("Could not find Video button — may default to Image")
         except Exception as e:
             logger.warning("select_video_mode error: %s", e)
